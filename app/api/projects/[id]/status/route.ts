@@ -1,7 +1,10 @@
 import { withAuth } from "@/lib/api-handler";
+import { ProjectStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getOrganizationIdForUser } from "@/lib/utils/helperFunctions";
+
+const VALID_PROJECT_STATUSES = Object.values(ProjectStatus) as string[];
 
 export const PUT = withAuth<{ id: string }>(async (req, user, context) => {
   const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
@@ -13,9 +16,19 @@ export const PUT = withAuth<{ id: string }>(async (req, user, context) => {
   const body = await req.json().catch(() => ({}));
   const { status } = body;
 
+  if (typeof status !== "string" || !VALID_PROJECT_STATUSES.includes(status)) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: `Invalid project status. Must be one of: ${VALID_PROJECT_STATUSES.join(", ")}`,
+      },
+      { status: 400 }
+    );
+  }
+
   const project = await prisma.project.updateMany({
     where: { id, organizationId },
-    data: { status },
+    data: { status: status as ProjectStatus },
   });
 
   if (project.count === 0) {

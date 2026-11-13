@@ -5,8 +5,9 @@ import axios from "axios";
 import { pdf } from "@react-pdf/renderer";
 import BillPDF, { PDFDocumentData } from "@/components/BillPDF";
 import { formatCurrency } from "@/lib/utils/calculations";
-import { Download, Printer, CheckCircle, Clock, AlertCircle, Building, Copy, Check } from "lucide-react";
+import { Download, Printer, AlertCircle, Building, Copy, Check } from "lucide-react";
 import { DocumentSkeleton } from "@/components/Skeleton";
+import StatusPill from "@/components/StatusPill";
 import type { InvoiceDetail } from "@/types";
 
 export default function PublicInvoicePage({
@@ -137,7 +138,7 @@ export default function PublicInvoicePage({
   if (error || !invoice) {
     return (
       <div className="min-h-screen bg-black text-white flex items-center justify-center p-4 font-lexend">
-        <div className="max-w-md w-full bg-neutral-950 border border-neutral-800 rounded-3xl p-8 text-center flex flex-col items-center gap-4">
+        <div className="max-w-md w-full bg-neutral-950 border border-neutral-800 rounded-2xl p-8 text-center flex flex-col items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
             <AlertCircle className="w-6 h-6" />
           </div>
@@ -182,7 +183,7 @@ export default function PublicInvoicePage({
         </div>
 
         {/* Invoice Main Sheet */}
-        <div className="bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 sm:p-12 shadow-2xl flex flex-col gap-10">
+        <div className="bg-neutral-950 border border-neutral-800/80 rounded-2xl p-6 sm:p-12 shadow-2xl flex flex-col gap-10">
           {/* Header & Status */}
           <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
             <div className="flex flex-col gap-3">
@@ -190,7 +191,7 @@ export default function PublicInvoicePage({
                 <img
                   src={invoice.Organization.logoUrl}
                   alt={invoice.issuerCompany}
-                  className="h-12 w-auto max-w-[180px] object-contain rounded-md"
+                  className="h-12 w-auto max-w-[180px] object-contain rounded-xl"
                 />
               ) : (
                 <h2 className="text-2xl font-normal text-white">
@@ -212,21 +213,13 @@ export default function PublicInvoicePage({
               <span className="text-2xl font-light text-white">{invoice.number}</span>
               <div className="mt-1">
                 {invoice.status === "PAID" ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    <CheckCircle className="w-3.5 h-3.5" /> Paid
-                  </span>
+                  <StatusPill status="PAID" />
                 ) : isOverdue ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20">
-                    <AlertCircle className="w-3.5 h-3.5" /> Overdue
-                  </span>
+                  <StatusPill status="OVERDUE" />
                 ) : invoice.status === "SENT" ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                    <Clock className="w-3.5 h-3.5" /> Payment Due
-                  </span>
+                  <StatusPill status="PAYMENT_DUE" label="Payment Due" />
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-neutral-800 text-neutral-400 border border-neutral-700">
-                    {invoice.status}
-                  </span>
+                  <StatusPill status={invoice.status} />
                 )}
               </div>
             </div>

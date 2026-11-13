@@ -10,6 +10,44 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+const MAX_LOGO_BYTES = 2 * 1024 * 1024; // 2 MB
+const ALLOWED_LOGO_MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+const hasValidImageSignature = (buffer: Buffer, mimeType: string): boolean => {
+  if (mimeType === "image/png") {
+    return (
+      buffer.length >= 8 &&
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    );
+  }
+
+  if (mimeType === "image/jpeg") {
+    return (
+      buffer.length >= 3 &&
+      buffer[0] === 0xff &&
+      buffer[1] === 0xd8 &&
+      buffer[2] === 0xff
+    );
+  }
+
+  if (mimeType === "image/webp") {
+    return (
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buffer.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+
+  return false;
+};
+
 // Helper function to extract public ID from Cloudinary URL
 const extractPublicId = (url: string) => {
   try {
@@ -56,7 +94,50 @@ export const POST = withAuth(async (req, user) => {
 
     if (!file) {
       return NextResponse.json(
-        { message: "No logo file provided" },
+        { success: false, message: "No logo file provided" },
+        { status: 400 },
+      );
+    }
+
+    if (!ALLOWED_LOGO_MIME_TYPES.has(file.type)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid logo format. Only PNG, JPEG, and WebP images are allowed.",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (file.size === 0 || file.size > MAX_LOGO_BYTES) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Logo file must be between 1 byte and 2 MB.",
+        },
+        { status: 400 },
+      );
+    }
+
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+
+    if (buffer.length === 0 || buffer.length > MAX_LOGO_BYTES) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Logo file must be between 1 byte and 2 MB.",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (!hasValidImageSignature(buffer, file.type)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "File contents do not match the declared image format.",
+        },
         { status: 400 },
       );
     }
@@ -76,9 +157,6 @@ export const POST = withAuth(async (req, user) => {
         console.error("Error deleting old logo from Cloudinary:", e);
       }
     }
-
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
 
     try {
       const uploadResponse = await new Promise<UploadApiResponse>(

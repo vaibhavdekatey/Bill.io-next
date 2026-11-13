@@ -1,11 +1,24 @@
 "use client";
 
-import { useAuth } from "@/context/AuthContext";
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useEffect } from "react";
+import {
+  Camera,
+  Check,
+  Copy,
+  ExternalLink,
+  LogOut,
+  Pencil,
+  Trash2,
+  X,
+} from "lucide-react";
 import api from "@/lib/axios";
+import { useAuth } from "@/context/AuthContext";
 import { getErrorMessage } from "@/lib/utils/errors";
-import type { AddressInput, OrganizationData } from "@/types";
+import PillLink from "@/components/PillLink";
+import { Button } from "@/components/Button";
+import type { AddressData, AddressInput, OrganizationData } from "@/types";
 
 interface ProfileUser {
   id: string;
@@ -15,66 +28,118 @@ interface ProfileUser {
   orgId?: string | null;
 }
 
-// ─── helpers ────────────────────────────────────────────────────────────────
-
-const getInitials = (name: string | null | undefined) => {
-  if (!name || !name.trim()) return "??";
-  return name.trim().split(/\s+/).map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+type AddressFields = {
+  line1: string;
+  line2: string;
+  line3: string;
+  city: string;
+  state: string;
+  pincode: string;
 };
 
-const parseAddress = (addr: AddressInput): string | null => {
-  if (!addr) return null;
-  if (typeof addr === "string") return addr;
-  if (typeof addr === "object") {
-    const lines = [addr.line1, addr.line2, addr.line3].filter(Boolean);
-    const cityState = [addr.city, addr.state, addr.pincode].filter(Boolean).join(", ");
-    if (cityState) lines.push(cityState);
-    if (lines.length > 0) return lines.join(", ");
-    if (addr.address) return addr.address;
-    if (addr.full) return addr.full;
+const EMPTY_ADDRESS: AddressFields = {
+  line1: "",
+  line2: "",
+  line3: "",
+  city: "",
+  state: "",
+  pincode: "",
+};
+
+function getInitials(name?: string | null, email?: string | null): string {
+  if (name && name.trim()) {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+    }
+    return parts[0].slice(0, 2).toUpperCase();
   }
-  return null;
-};
+  if (email && email.trim()) {
+    return email[0].toUpperCase();
+  }
+  return "U";
+}
 
-const parseAddressFields = (raw: AddressInput) => {
-  const empty = { line1: "", line2: "", line3: "", city: "", state: "", pincode: "" };
-  if (!raw) return empty;
+function parseAddressFields(raw: AddressInput): AddressFields {
+  if (!raw) return { ...EMPTY_ADDRESS };
 
   let obj: AddressInput = raw;
   if (typeof raw === "string") {
     try {
       obj = JSON.parse(raw) as AddressInput;
     } catch {
-      return { ...empty, line1: raw };
+      return { ...EMPTY_ADDRESS, line1: raw };
     }
   }
 
   if (typeof obj === "object" && obj !== null) {
+    const a = obj as AddressData;
     return {
-      line1: obj.line1 || obj.address || obj.full || "",
-      line2: obj.line2 || "",
-      line3: obj.line3 || "",
-      city: obj.city || "",
-      state: obj.state || "",
-      pincode: obj.pincode || "",
+      line1: a.line1 || a.address || a.full || "",
+      line2: a.line2 || "",
+      line3: a.line3 || "",
+      city: a.city || "",
+      state: a.state || "",
+      pincode: a.pincode || "",
     };
   }
 
-  return { ...empty, line1: String(raw) };
-};
+  return { ...EMPTY_ADDRESS, line1: String(raw) };
+}
 
-// ─── sub-components ─────────────────────────────────────────────────────────
+function formatAddressLines(raw: AddressInput): string[] {
+  if (!raw) return [];
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw) as AddressInput;
+      if (parsed && typeof parsed === "object") {
+        return formatAddressLines(parsed);
+      }
+    } catch {
+      return raw.trim() ? [raw.trim()] : [];
+    }
+    return raw.trim() ? [raw.trim()] : [];
+  }
 
-const DetailRow = ({ label, value }: { label: string; value: string | null | undefined }) => (
-  <div className="flex flex-col gap-1">
-    <span className="text-[10px] uppercase tracking-wider text-neutral-500">{label}</span>
-    <span className="text-sm text-white font-light">
-      {value || <span className="text-neutral-600">—</span>}
-    </span>
-  </div>
-);
+  if (typeof raw === "object") {
+    const a = raw as AddressData;
+    if (a.full?.trim()) return [a.full.trim()];
+    if (a.address?.trim()) return [a.address.trim()];
 
-const FormField = ({
+    const lines = [a.line1, a.line2, a.line3]
+      .map((part) => part?.trim())
+      .filter((part): part is string => Boolean(part));
+
+    const cityState = [a.city, a.state]
+      .map((part) => part?.trim())
+      .filter((part): part is string => Boolean(part))
+      .join(", ");
+    const pincode = a.pincode?.trim();
+    const locationLine = [cityState, pincode].filter(Boolean).join(" - ");
+
+    if (locationLine) lines.push(locationLine);
+    return lines;
+  }
+
+  return [];
+}
+
+function normalizeWebsiteUrl(url?: string | null): string | null {
+  if (!url || !url.trim()) return null;
+  const trimmed = url.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function formatRoleLabel(role?: string | null): string {
+  if (!role) return "Member";
+  return role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
+}
+
+const inputCls =
+  "bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors placeholder:text-neutral-600";
+
+function FormField({
   label,
   required,
   children,
@@ -82,75 +147,83 @@ const FormField = ({
   label: string;
   required?: boolean;
   children: React.ReactNode;
-}) => (
-  <div className="flex flex-col gap-1.5">
-    <label className="text-xs uppercase tracking-wider text-neutral-400 font-medium">
-      {label} {required && <span className="text-red-400">*</span>}
-    </label>
-    {children}
-  </div>
-);
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-xs uppercase tracking-wider text-neutral-400 font-medium">
+        {label} {required && <span className="text-red-400">*</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
 
-const inputCls =
-  "bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors placeholder:text-neutral-600";
-
-const CloseIcon = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-  </svg>
-);
-
-// ─── main component ──────────────────────────────────────────────────────────
+function DetailItem({
+  label,
+  children,
+  className = "",
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`flex flex-col gap-1 min-w-0 ${className}`}>
+      <span className="text-[11px] uppercase tracking-widest text-neutral-500">
+        {label}
+      </span>
+      <div className="text-sm font-light text-neutral-100 break-words">
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export default function ProfilePage() {
   const { user, organization, logout, update } = useAuth();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Local synced state for instant UI updates and fresh data
-  const [currentOrg, setCurrentOrg] = useState<OrganizationData | null>(
-    organization?.Organization || null
-  );
-  const [currentUser, setCurrentUser] = useState<ProfileUser | null>(
-    user || null
-  );
+  const [orgOverride, setOrgOverride] = useState<OrganizationData | null>(null);
+  const [userOverride, setUserOverride] = useState<ProfileUser | null>(null);
 
-  useEffect(() => {
-    if (organization?.Organization) {
-      setCurrentOrg(organization.Organization);
-    }
-  }, [organization?.Organization]);
+  const currentOrg = orgOverride ?? organization?.Organization ?? null;
+  const currentUser = userOverride ?? user ?? null;
 
+  // Fetch latest organization details on mount to keep address/logo fresh
   useEffect(() => {
-    if (user) {
-      setCurrentUser(user);
-    }
-  }, [user]);
-
-  // Fetch the latest fresh organization details on mount to guarantee up-to-date address
-  useEffect(() => {
-    api.get("/organization")
+    let active = true;
+    api
+      .get("/organization")
       .then((res) => {
-        if (res.data?.data) {
-          setCurrentOrg(res.data.data);
+        if (active && res.data?.data) {
+          setOrgOverride(res.data.data);
         }
       })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // logo
-  const [uploading, setUploading] = useState(false);
+  const isManager = ["OWNER", "ADMIN"].includes(
+    organization?.role?.toUpperCase() || "",
+  );
+
+  // Logo upload / removal states
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [removingLogo, setRemovingLogo] = useState(false);
+  const [confirmRemoveLogo, setConfirmRemoveLogo] = useState(false);
+  const [logoError, setLogoError] = useState("");
+  const [copiedTaxId, setCopiedTaxId] = useState(false);
 
-  const isManager = ["OWNER", "ADMIN"].includes(organization?.role?.toUpperCase() || "");
-
-  // edit profile modal
+  // Edit profile modal
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileForm, setProfileForm] = useState({ name: "", phoneNumber: "" });
   const [profileSubmitting, setProfileSubmitting] = useState(false);
   const [profileError, setProfileError] = useState("");
 
-  // edit org modal
+  // Edit org modal
   const [orgOpen, setOrgOpen] = useState(false);
   const [orgForm, setOrgForm] = useState({
     name: "",
@@ -158,54 +231,64 @@ export default function ProfilePage() {
     phone: "",
     website: "",
     taxId: "",
-    address: { line1: "", line2: "", line3: "", city: "", state: "", pincode: "" },
+    address: { ...EMPTY_ADDRESS },
   });
   const [orgSubmitting, setOrgSubmitting] = useState(false);
   const [orgError, setOrgError] = useState("");
 
-  const parsedAddress = parseAddress(currentOrg?.address);
-
-  // ── logo actions ────────────────────────────────────────────────────────
+  const addressLines = formatAddressLines(currentOrg?.address);
+  const websiteHref = normalizeWebsiteUrl(currentOrg?.website);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      setUploading(true);
+      setUploadingLogo(true);
+      setLogoError("");
+      setConfirmRemoveLogo(false);
       const formData = new FormData();
       formData.append("logo", file);
       const res = await api.post("/organization/logo", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
-      if (res.data?.data?.logoUrl) {
-        setCurrentOrg((prev) =>
-          prev ? { ...prev, logoUrl: res.data.data.logoUrl } : prev
-        );
+      if (res.data?.data?.logoUrl && currentOrg) {
+        setOrgOverride({ ...currentOrg, logoUrl: res.data.data.logoUrl });
       }
       await update({ trigger: "update" });
-    } catch {
-      alert("Failed to upload logo. Please try again.");
+    } catch (err: unknown) {
+      setLogoError(getErrorMessage(err, "Failed to upload logo."));
     } finally {
-      setUploading(false);
+      setUploadingLogo(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
   const handleLogoRemove = async () => {
-    if (!window.confirm("Remove the current logo?")) return;
     try {
       setRemovingLogo(true);
+      setLogoError("");
       await api.delete("/organization/logo");
-      setCurrentOrg((prev) => (prev ? { ...prev, logoUrl: null } : prev));
+      if (currentOrg) {
+        setOrgOverride({ ...currentOrg, logoUrl: null });
+      }
+      setConfirmRemoveLogo(false);
       await update({ trigger: "update" });
-    } catch {
-      alert("Failed to remove logo. Please try again.");
+    } catch (err: unknown) {
+      setLogoError(getErrorMessage(err, "Failed to remove logo."));
     } finally {
       setRemovingLogo(false);
     }
   };
 
-  // ── open modals with pre-filled data ───────────────────────────────────
+  const handleCopyTaxId = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedTaxId(true);
+      setTimeout(() => setCopiedTaxId(false), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
 
   const openProfileModal = () => {
     setProfileForm({
@@ -217,20 +300,17 @@ export default function ProfilePage() {
   };
 
   const openOrgModal = () => {
-    const addr = parseAddressFields(currentOrg?.address);
     setOrgForm({
       name: currentOrg?.name || "",
       email: currentOrg?.email || "",
       phone: currentOrg?.phone || "",
       website: currentOrg?.website || "",
       taxId: currentOrg?.taxId || "",
-      address: addr,
+      address: parseAddressFields(currentOrg?.address),
     });
     setOrgError("");
     setOrgOpen(true);
   };
-
-  // ── submit handlers ─────────────────────────────────────────────────────
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,9 +326,7 @@ export default function ProfilePage() {
         phoneNumber: profileForm.phoneNumber.trim() || null,
       });
       if (res.data?.data) {
-        setCurrentUser((prev) =>
-          prev ? { ...prev, ...res.data.data } : res.data.data
-        );
+        setUserOverride(res.data.data);
       }
       await update({ trigger: "update" });
       setProfileOpen(false);
@@ -277,7 +355,7 @@ export default function ProfilePage() {
         address: orgForm.address,
       });
       if (res.data?.data) {
-        setCurrentOrg(res.data.data);
+        setOrgOverride(res.data.data);
       }
       await update({ trigger: "update" });
       setOrgOpen(false);
@@ -288,203 +366,438 @@ export default function ProfilePage() {
     }
   };
 
-  // ── render ──────────────────────────────────────────────────────────────
+  const handleLogout = async () => {
+    await logout();
+    router.push("/login");
+  };
 
   return (
-    <main className="w-full overflow-y-auto py-8 px-4 md:px-12">
-      <div className="flex flex-col w-full max-w-3xl mx-auto gap-8">
-
-        {/* ── Page Header ── */}
-        <div className="flex flex-col">
-          <h1 className="text-4xl font-light -tracking-[4%] text-white">Profile</h1>
-          <p className="text-neutral-400 text-sm mt-1">Your account &amp; organization details</p>
-        </div>
-
-        {/* ── User Card ── */}
-        <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 md:p-8 flex flex-col gap-8 shadow-xl relative">
-          <button
-            onClick={openProfileModal}
-            className="absolute top-6 right-6 md:top-8 md:right-8 text-neutral-400 hover:text-white transition-colors flex gap-2 items-center text-sm border border-neutral-800 rounded-full px-4 py-2 hover:border-neutral-600 cursor-pointer"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-            </svg>
-            <span className="hidden sm:inline">Edit Profile</span>
-          </button>
-
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-neutral-600 to-neutral-900 border border-neutral-700 flex items-center justify-center text-2xl font-semibold text-neutral-200 shrink-0">
-              {getInitials(currentUser?.name)}
-            </div>
-            <div className="flex flex-col gap-1">
-              <h2 className="text-2xl font-light text-white">{currentUser?.name || "—"}</h2>
-              <span className="text-sm text-neutral-400">{currentUser?.email}</span>
-              {organization?.title && (
-                <span className="mt-1 px-3 py-0.5 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300 w-fit border border-neutral-700">
-                  {organization.title}
-                </span>
-              )}
-            </div>
+    <main className="w-full py-8 px-4 md:px-12">
+      <div className="flex flex-col w-full gap-8">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col">
+            <h1 className="text-4xl font-light -tracking-[4%] text-white">
+              Profile
+            </h1>
+            <p className="text-neutral-400 text-base mt-1">
+              {currentOrg?.name
+                ? `${currentOrg.name} · Account & organization details`
+                : "Your account & organization details"}
+            </p>
           </div>
 
-          <div className="border-t border-neutral-800" />
-
-          <div className="flex flex-col gap-1">
-            <span className="text-xs uppercase tracking-widest text-neutral-500 mb-3">Account Details</span>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-y-5 gap-x-8">
-              <DetailRow label="Full Name" value={currentUser?.name} />
-              <DetailRow label="Email" value={currentUser?.email} />
-              <DetailRow label="Phone Number" value={currentUser?.phoneNumber} />
-              <DetailRow label="Role" value={organization?.role} />
-              <DetailRow label="Title" value={organization?.title} />
-            </div>
+          <div className="flex items-center gap-3">
+            <PillLink
+              href="/settings"
+              hrefTitle="Settings"
+              varient="main"
+              arrow={true}
+            />
+            <Button variant="danger" onClick={handleLogout}>
+              <LogOut className="w-3.5 h-3.5" />
+              Log out
+            </Button>
           </div>
         </div>
 
-        {/* ── Organization Card ── */}
-        {currentOrg && (
-          <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 md:p-8 flex flex-col gap-6 shadow-xl relative">
-            {isManager && (
-              <button
-                onClick={openOrgModal}
-                className="absolute top-6 right-6 md:top-8 md:right-8 text-neutral-400 hover:text-white transition-colors flex gap-2 items-center text-sm border border-neutral-800 rounded-full px-4 py-2 hover:border-neutral-600 cursor-pointer"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-                </svg>
-                <span className="hidden sm:inline">Edit Organization</span>
-              </button>
-            )}
-
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-              <span className="text-xs uppercase tracking-widest text-neutral-500">Organization</span>
+        {/* Identity Hero Banner */}
+        <div className="bg-neutral-950 border border-neutral-800/60 rounded-md p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="flex items-center gap-5 min-w-0">
+            <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-neutral-900 border border-neutral-800/60 flex items-center justify-center text-xl md:text-2xl font-light tracking-wider text-neutral-200 shrink-0">
+              {getInitials(currentUser?.name, currentUser?.email)}
             </div>
-
-            {/* Logo section */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-              <div
-                className={`relative group ${isManager && !uploading && !removingLogo ? "cursor-pointer" : "cursor-default"}`}
-                onClick={() => { if (isManager && !uploading && !removingLogo) fileInputRef.current?.click(); }}
-              >
-                {currentOrg.logoUrl ? (
-                  <img
-                    src={currentOrg.logoUrl.startsWith("http") ? currentOrg.logoUrl : `http://localhost:3000${currentOrg.logoUrl}`}
-                    alt={currentOrg.name}
-                    className="h-16 w-auto rounded-md p-1 object-contain border border-neutral-700"
-                  />
-                ) : (
-                  <div className="w-16 h-16 rounded-2xl bg-neutral-900 border border-neutral-700 flex items-center justify-center text-lg font-semibold text-neutral-400">
-                    {getInitials(currentOrg.name)}
-                  </div>
-                )}
-                {isManager && (uploading || removingLogo) && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-2xl">
-                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                  </div>
-                )}
-                {isManager && !uploading && !removingLogo && (
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 rounded-2xl">
-                    <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                  </div>
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-2xl md:text-3xl font-light -tracking-[0.03em] text-white truncate">
+                  {currentUser?.name || "—"}
+                </h2>
+                {organization?.role && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-normal bg-neutral-900 border border-neutral-800/60 text-neutral-300">
+                    {formatRoleLabel(organization.role)}
+                  </span>
                 )}
               </div>
-
-              <div className="flex flex-col gap-2">
-                <h3 className="text-xl font-light text-white">{currentOrg.name}</h3>
-                {isManager && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-400 font-light">
+                {currentUser?.email && (
+                  <span className="truncate">{currentUser.email}</span>
+                )}
+                {organization?.title && (
                   <>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => { if (!uploading && !removingLogo) fileInputRef.current?.click(); }}
-                        disabled={uploading || removingLogo}
-                        className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        {uploading ? "Uploading…" : "Upload logo"}
-                      </button>
-                      {currentOrg.logoUrl && !uploading && !removingLogo && (
-                        <>
-                          <span className="text-neutral-700 text-xs">·</span>
-                          <button
-                            onClick={handleLogoRemove}
-                            className="text-xs text-red-500/70 hover:text-red-400 transition-colors cursor-pointer"
-                          >
-                            {removingLogo ? "Removing…" : "Remove"}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                    <span className="text-[11px] text-neutral-700">JPEG or PNG, max 2 MB</span>
+                    <span className="text-neutral-700">·</span>
+                    <span className="text-neutral-300">
+                      {organization.title}
+                    </span>
                   </>
                 )}
               </div>
-
-              <input
-                type="file"
-                ref={fileInputRef}
-                className="hidden"
-                accept="image/jpeg,image/png"
-                onChange={handleLogoUpload}
-                disabled={uploading || removingLogo}
-              />
-            </div>
-
-            <div className="border-t border-neutral-800" />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-y-5 gap-x-8">
-              <DetailRow label="Email" value={currentOrg.email} />
-              <DetailRow label="Phone" value={currentOrg.phone} />
-              <DetailRow label="Website" value={currentOrg.website} />
-              <DetailRow label="Tax ID / GSTIN" value={currentOrg.taxId} />
-              <DetailRow label="Address" value={parsedAddress} />
             </div>
           </div>
-        )}
 
-        {/* ── Logout ── */}
-        <div className="flex justify-end">
-          <button
-            onClick={async () => { await logout(); router.push("/login"); }}
-            className="px-6 py-3 cursor-pointer rounded-full border border-red-500/30 text-red-400 hover:bg-red-500/10 hover:border-red-500/50 text-sm font-medium transition-colors flex items-center gap-2"
+          <Button
+            variant="secondary"
+            onClick={openProfileModal}
+            className="shrink-0 w-fit"
           >
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h6q.425 0 .713.288T12 4t-.288.713T11 5H5v14h6q.425 0 .713.288T12 20t-.288.713T11 21zm12.175-8H10q-.425 0-.712-.288T9 12t.288-.712T10 11h7.175L15.3 9.125q-.275-.275-.275-.675t.275-.7t.7-.313t.725.288L20.3 11.3q.3.3.3.7t-.3.7l-3.575 3.575q-.3.3-.712.288t-.713-.313q-.275-.3-.262-.712t.287-.688z" />
-            </svg>
-            Log out
-          </button>
+            <Pencil className="w-3.5 h-3.5" />
+            Edit Profile
+          </Button>
+        </div>
+
+        {/* Asymmetric 2-Column Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left 5 cols: Personal Account */}
+          <div className="lg:col-span-5 bg-neutral-950 border border-neutral-800/60 rounded-md p-6 flex flex-col gap-6">
+            <div>
+              <h3 className="text-xl font-light tracking-tight text-white">
+                Account Details
+              </h3>
+              <p className="text-xs text-neutral-500 mt-0.5">
+                Personal contact info &amp; workspace role
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-y-5 gap-x-6">
+              <DetailItem label="Full Name">
+                {currentUser?.name || <span className="text-neutral-600">—</span>}
+              </DetailItem>
+
+              <DetailItem label="Email Address">
+                {currentUser?.email ? (
+                  <a
+                    href={`mailto:${currentUser.email}`}
+                    className="hover:text-white text-neutral-200 transition-colors"
+                  >
+                    {currentUser.email}
+                  </a>
+                ) : (
+                  <span className="text-neutral-600">—</span>
+                )}
+              </DetailItem>
+
+              <DetailItem label="Phone Number">
+                {currentUser?.phoneNumber ? (
+                  <a
+                    href={`tel:${currentUser.phoneNumber}`}
+                    className="hover:text-white text-neutral-200 transition-colors"
+                  >
+                    {currentUser.phoneNumber}
+                  </a>
+                ) : (
+                  <span className="text-neutral-600">—</span>
+                )}
+              </DetailItem>
+
+              <div className="grid grid-cols-2 gap-6 sm:col-span-2 lg:col-span-1">
+                <DetailItem label="Role">
+                  {organization?.role ? (
+                    formatRoleLabel(organization.role)
+                  ) : (
+                    <span className="text-neutral-600">—</span>
+                  )}
+                </DetailItem>
+                <DetailItem label="Title">
+                  {organization?.title || (
+                    <span className="text-neutral-600">—</span>
+                  )}
+                </DetailItem>
+              </div>
+            </div>
+          </div>
+
+          {/* Right 7 cols: Organization Workspace */}
+          {currentOrg ? (
+            <div className="lg:col-span-7 bg-neutral-950 border border-neutral-800/60 rounded-md p-6 flex flex-col gap-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3 className="text-xl font-light tracking-tight text-white">
+                    Organization
+                  </h3>
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    Business details displayed on invoices &amp; quotations
+                  </p>
+                </div>
+
+                {isManager && (
+                  <Button
+                    variant="secondary"
+                    onClick={openOrgModal}
+                    className="shrink-0"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit Organization
+                  </Button>
+                )}
+              </div>
+
+              {/* Logo & Brand Strip */}
+              <div className="p-4 rounded-md bg-neutral-900/30 border border-neutral-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div
+                    className={`relative group shrink-0 ${
+                      isManager && !uploadingLogo && !removingLogo
+                        ? "cursor-pointer"
+                        : "cursor-default"
+                    }`}
+                    onClick={() => {
+                      if (isManager && !uploadingLogo && !removingLogo) {
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                  >
+                    {currentOrg.logoUrl ? (
+                      <img
+                        src={currentOrg.logoUrl}
+                        alt={currentOrg.name}
+                        className="w-14 h-14 rounded-md bg-neutral-900 border border-neutral-800/60 object-contain p-1"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-md bg-neutral-900 border border-neutral-800/60 flex items-center justify-center text-base font-light text-neutral-300">
+                        {getInitials(currentOrg.name)}
+                      </div>
+                    )}
+
+                    {isManager && (uploadingLogo || removingLogo) && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-md">
+                        <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                      </div>
+                    )}
+
+                    {isManager && !uploadingLogo && !removingLogo && (
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded-md">
+                        <Camera className="w-4 h-4 text-white" />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-base font-normal text-white truncate">
+                      {currentOrg.name}
+                    </span>
+                    <span className="text-xs text-neutral-500">
+                      PNG, JPEG or WebP · max 2 MB
+                    </span>
+                  </div>
+                </div>
+
+                {isManager && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadingLogo || removingLogo}
+                    >
+                      {uploadingLogo
+                        ? "Uploading…"
+                        : currentOrg.logoUrl
+                          ? "Change logo"
+                          : "Upload logo"}
+                    </Button>
+
+                    {currentOrg.logoUrl && !confirmRemoveLogo && (
+                      <Button
+                        variant="danger"
+                        size="icon-sm"
+                        onClick={() => setConfirmRemoveLogo(true)}
+                        disabled={uploadingLogo || removingLogo}
+                        aria-label="Remove logo"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+
+                    {currentOrg.logoUrl && confirmRemoveLogo && (
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          variant="dangerSolid"
+                          size="sm"
+                          onClick={handleLogoRemove}
+                          disabled={removingLogo}
+                        >
+                          {removingLogo ? "Removing…" : "Confirm"}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setConfirmRemoveLogo(false)}
+                          disabled={removingLogo}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  className="hidden"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleLogoUpload}
+                  disabled={uploadingLogo || removingLogo}
+                />
+              </div>
+
+              {logoError && (
+                <div className="bg-red-500/50 text-red-100 text-xs px-4 py-2.5 rounded-md flex items-center justify-between gap-3">
+                  <span>{logoError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setLogoError("")}
+                    className="text-red-100/80 hover:text-white cursor-pointer"
+                    aria-label="Dismiss error"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {/* Organization Metadata Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-8">
+                <DetailItem label="Business Email">
+                  {currentOrg.email ? (
+                    <a
+                      href={`mailto:${currentOrg.email}`}
+                      className="hover:text-white text-neutral-200 transition-colors"
+                    >
+                      {currentOrg.email}
+                    </a>
+                  ) : (
+                    <span className="text-neutral-600">—</span>
+                  )}
+                </DetailItem>
+
+                <DetailItem label="Business Phone">
+                  {currentOrg.phone ? (
+                    <a
+                      href={`tel:${currentOrg.phone}`}
+                      className="hover:text-white text-neutral-200 transition-colors"
+                    >
+                      {currentOrg.phone}
+                    </a>
+                  ) : (
+                    <span className="text-neutral-600">—</span>
+                  )}
+                </DetailItem>
+
+                <DetailItem label="Website">
+                  {websiteHref ? (
+                    <a
+                      href={websiteHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-neutral-200 hover:text-white transition-colors"
+                    >
+                      <span className="truncate">{currentOrg.website}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0 text-neutral-500" />
+                    </a>
+                  ) : (
+                    <span className="text-neutral-600">—</span>
+                  )}
+                </DetailItem>
+
+                <DetailItem label="Tax ID / GSTIN">
+                  {currentOrg.taxId ? (
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-neutral-200">
+                        {currentOrg.taxId}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyTaxId(currentOrg.taxId || "")}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-800/60 text-[11px] text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                      >
+                        {copiedTaxId ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-400" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            Copy
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-neutral-600">—</span>
+                  )}
+                </DetailItem>
+
+                <DetailItem label="Billing Address" className="sm:col-span-2">
+                  {addressLines.length > 0 ? (
+                    <div className="flex flex-col leading-relaxed text-neutral-200">
+                      {addressLines.map((line, idx) => (
+                        <span key={idx}>{line}</span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-neutral-600">—</span>
+                  )}
+                </DetailItem>
+              </div>
+
+              <div className="pt-4 border-t border-neutral-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-400">
+                <span>
+                  Need to configure currency, tax defaults, or bank details?
+                </span>
+                <Link
+                  href="/settings"
+                  className="text-neutral-200 hover:text-white transition-colors"
+                >
+                  Open Billing Settings →
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="lg:col-span-7 bg-neutral-950 border border-neutral-800/60 rounded-md p-6 flex flex-col gap-4 animate-pulse">
+              <div className="h-6 w-36 bg-neutral-800 rounded-md" />
+              <div className="h-20 bg-neutral-900/60 rounded-md" />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="h-12 bg-neutral-900/40 rounded-md" />
+                <div className="h-12 bg-neutral-900/40 rounded-md" />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* ════════════════════════════════════════════════════════
-          Edit Profile Modal
-      ════════════════════════════════════════════════════════ */}
+      {/* Edit Profile Modal */}
       {profileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-neutral-950 border border-neutral-800/40 rounded-3xl w-full max-w-md p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-md p-6 md:p-8 flex flex-col gap-6 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-4xl font-light text-white">Edit Profile</h3>
-              <button onClick={() => setProfileOpen(false)} className="text-neutral-400 hover:text-white transition-colors cursor-pointer">
-                <CloseIcon />
+              <h3 className="text-2xl font-light text-white">Edit Profile</h3>
+              <button
+                type="button"
+                onClick={() => setProfileOpen(false)}
+                aria-label="Close edit profile dialog"
+                className="text-neutral-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {profileError && (
-              <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-xl">
+              <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-md">
                 {profileError}
               </div>
             )}
 
-            <form onSubmit={handleProfileSubmit} className="flex flex-col gap-4">
+            <form
+              onSubmit={handleProfileSubmit}
+              className="flex flex-col gap-4"
+            >
               <FormField label="Full Name" required>
                 <input
                   type="text"
                   value={profileForm.name}
-                  onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                  onChange={(e) =>
+                    setProfileForm({ ...profileForm, name: e.target.value })
+                  }
                   placeholder="e.g. Vaibhav Dekatey"
                   className={inputCls}
                   required
@@ -495,48 +808,57 @@ export default function ProfilePage() {
                 <input
                   type="tel"
                   value={profileForm.phoneNumber}
-                  onChange={(e) => setProfileForm({ ...profileForm, phoneNumber: e.target.value })}
+                  onChange={(e) =>
+                    setProfileForm({
+                      ...profileForm,
+                      phoneNumber: e.target.value,
+                    })
+                  }
                   placeholder="e.g. +91 98765 43210"
                   className={inputCls}
                 />
               </FormField>
 
-              <div className="flex justify-end gap-3 mt-2">
-                <button
-                  type="button"
+              <div className="flex justify-end gap-3 pt-4 border-t border-neutral-800/60">
+                <Button
+                  variant="secondary"
                   onClick={() => setProfileOpen(false)}
-                  className="px-5 py-3 cursor-pointer rounded-full border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 text-sm font-light transition-colors"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
+                  variant="primary"
                   disabled={profileSubmitting}
-                  className="px-6 py-3 cursor-pointer rounded-full bg-white text-black hover:bg-neutral-200 disabled:bg-neutral-800 disabled:text-neutral-500 text-sm font-light transition-colors"
                 >
                   {profileSubmitting ? "Saving…" : "Save Changes"}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* ════════════════════════════════════════════════════════
-          Edit Organization Modal
-      ════════════════════════════════════════════════════════ */}
+      {/* Edit Organization Modal */}
       {orgOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-neutral-950 border border-neutral-800/40 rounded-3xl w-full max-w-lg p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-lg p-6 md:p-8 flex flex-col gap-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h3 className="text-4xl font-light text-white">Edit Organization</h3>
-              <button onClick={() => setOrgOpen(false)} className="text-neutral-400 hover:text-white transition-colors cursor-pointer">
-                <CloseIcon />
+              <h3 className="text-2xl font-light text-white">
+                Edit Organization
+              </h3>
+              <button
+                type="button"
+                onClick={() => setOrgOpen(false)}
+                aria-label="Close edit organization dialog"
+                className="text-neutral-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {orgError && (
-              <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-xl">
+              <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-md">
                 {orgError}
               </div>
             )}
@@ -546,7 +868,9 @@ export default function ProfilePage() {
                 <input
                   type="text"
                   value={orgForm.name}
-                  onChange={(e) => setOrgForm({ ...orgForm, name: e.target.value })}
+                  onChange={(e) =>
+                    setOrgForm({ ...orgForm, name: e.target.value })
+                  }
                   placeholder="e.g. Acme Labs"
                   className={inputCls}
                   required
@@ -558,7 +882,9 @@ export default function ProfilePage() {
                   <input
                     type="email"
                     value={orgForm.email}
-                    onChange={(e) => setOrgForm({ ...orgForm, email: e.target.value })}
+                    onChange={(e) =>
+                      setOrgForm({ ...orgForm, email: e.target.value })
+                    }
                     placeholder="e.g. hello@acme.com"
                     className={inputCls}
                   />
@@ -567,7 +893,9 @@ export default function ProfilePage() {
                   <input
                     type="tel"
                     value={orgForm.phone}
-                    onChange={(e) => setOrgForm({ ...orgForm, phone: e.target.value })}
+                    onChange={(e) =>
+                      setOrgForm({ ...orgForm, phone: e.target.value })
+                    }
                     placeholder="e.g. +91 98765 43210"
                     className={inputCls}
                   />
@@ -579,7 +907,9 @@ export default function ProfilePage() {
                   <input
                     type="url"
                     value={orgForm.website}
-                    onChange={(e) => setOrgForm({ ...orgForm, website: e.target.value })}
+                    onChange={(e) =>
+                      setOrgForm({ ...orgForm, website: e.target.value })
+                    }
                     placeholder="e.g. https://acme.com"
                     className={inputCls}
                   />
@@ -588,14 +918,15 @@ export default function ProfilePage() {
                   <input
                     type="text"
                     value={orgForm.taxId}
-                    onChange={(e) => setOrgForm({ ...orgForm, taxId: e.target.value })}
+                    onChange={(e) =>
+                      setOrgForm({ ...orgForm, taxId: e.target.value })
+                    }
                     placeholder="e.g. 27ABCDE1234F1Z5"
                     className={inputCls}
                   />
                 </FormField>
               </div>
 
-              {/* Address */}
               <div className="flex flex-col gap-3">
                 <label className="text-xs uppercase tracking-wider text-neutral-400 font-medium">
                   Billing Address
@@ -603,64 +934,93 @@ export default function ProfilePage() {
                 <input
                   type="text"
                   value={orgForm.address.line1}
-                  onChange={(e) => setOrgForm({ ...orgForm, address: { ...orgForm.address, line1: e.target.value } })}
+                  onChange={(e) =>
+                    setOrgForm({
+                      ...orgForm,
+                      address: { ...orgForm.address, line1: e.target.value },
+                    })
+                  }
                   placeholder="Address Line 1 (Street, House No.)"
                   className={inputCls}
                 />
                 <input
                   type="text"
                   value={orgForm.address.line2}
-                  onChange={(e) => setOrgForm({ ...orgForm, address: { ...orgForm.address, line2: e.target.value } })}
+                  onChange={(e) =>
+                    setOrgForm({
+                      ...orgForm,
+                      address: { ...orgForm.address, line2: e.target.value },
+                    })
+                  }
                   placeholder="Address Line 2 (Apartment, Suite, Unit)"
                   className={inputCls}
                 />
                 <input
                   type="text"
                   value={orgForm.address.line3}
-                  onChange={(e) => setOrgForm({ ...orgForm, address: { ...orgForm.address, line3: e.target.value } })}
+                  onChange={(e) =>
+                    setOrgForm({
+                      ...orgForm,
+                      address: { ...orgForm.address, line3: e.target.value },
+                    })
+                  }
                   placeholder="Address Line 3 (Landmark, Area)"
                   className={inputCls}
                 />
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <input
                     type="text"
                     value={orgForm.address.city}
-                    onChange={(e) => setOrgForm({ ...orgForm, address: { ...orgForm.address, city: e.target.value } })}
+                    onChange={(e) =>
+                      setOrgForm({
+                        ...orgForm,
+                        address: { ...orgForm.address, city: e.target.value },
+                      })
+                    }
                     placeholder="City"
                     className={inputCls}
                   />
                   <input
                     type="text"
                     value={orgForm.address.state}
-                    onChange={(e) => setOrgForm({ ...orgForm, address: { ...orgForm.address, state: e.target.value } })}
+                    onChange={(e) =>
+                      setOrgForm({
+                        ...orgForm,
+                        address: { ...orgForm.address, state: e.target.value },
+                      })
+                    }
                     placeholder="State"
                     className={inputCls}
                   />
                   <input
                     type="text"
                     value={orgForm.address.pincode}
-                    onChange={(e) => setOrgForm({ ...orgForm, address: { ...orgForm.address, pincode: e.target.value } })}
+                    onChange={(e) =>
+                      setOrgForm({
+                        ...orgForm,
+                        address: { ...orgForm.address, pincode: e.target.value },
+                      })
+                    }
                     placeholder="Pincode"
                     className={inputCls}
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 mt-2">
-                <button
-                  type="button"
+              <div className="flex justify-end gap-3 pt-4 border-t border-neutral-800/60">
+                <Button
+                  variant="secondary"
                   onClick={() => setOrgOpen(false)}
-                  className="px-5 py-3 cursor-pointer rounded-full border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 text-sm font-light transition-colors"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
+                  variant="primary"
                   disabled={orgSubmitting}
-                  className="px-6 py-3 cursor-pointer rounded-full bg-white text-black hover:bg-neutral-200 disabled:bg-neutral-800 disabled:text-neutral-500 text-sm font-light transition-colors"
                 >
                   {orgSubmitting ? "Saving…" : "Save Changes"}
-                </button>
+                </Button>
               </div>
             </form>
           </div>

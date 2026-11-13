@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
-;
 import api from "@/lib/axios";
-import PillButton from "@/components/PillButton";
+import { Button, ButtonLink } from "@/components/Button";
+import StatusPill from "@/components/StatusPill";
 import { ProjectDetailSkeleton } from "@/components/Skeleton";
 import { getErrorMessage } from "@/lib/utils/errors";
 
@@ -186,7 +186,7 @@ export default function ProjectDetail() {
       <div className="flex flex-col w-full max-w-5xl mx-auto gap-8">
         {/* Error State */}
         {error && (
-          <div className="p-4 rounded-xl bg-red-950/30 border border-red-500/30 text-red-400 text-sm">
+          <div className="p-4 rounded-lg bg-red-500/50 text-red-100 text-sm">
             {error}
           </div>
         )}
@@ -194,9 +194,11 @@ export default function ProjectDetail() {
         {/* Top Header Row */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 print:hidden">
           <div className="flex items-center gap-4">
-            <button
-              onClick={() => router.push("/projects")}
-              className="p-2 -ml-2 rounded-full hover:bg-neutral-800 transition-colors text-neutral-400 hover:text-white"
+            <ButtonLink
+              href="/projects"
+              variant="ghost"
+              size="icon"
+              aria-label="Back to Projects"
             >
               <svg
                 className="w-5 h-5"
@@ -211,7 +213,7 @@ export default function ProjectDetail() {
                   d="M10 19l-7-7m0 0l7-7m-7 7h18"
                 />
               </svg>
-            </button>
+            </ButtonLink>
             <div className="flex flex-col">
               <h1 className="text-3xl font-light -tracking-[4%] text-white">
                 {project.name}
@@ -234,30 +236,29 @@ export default function ProjectDetail() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 mt-4 sm:mt-0">
-            <button
+          <div className="flex flex-wrap items-center gap-2 mt-4 sm:mt-0">
+            <Button
+              variant="danger"
               onClick={() => setIsDeleteModalOpen(true)}
-              className="px-5 py-2.5 rounded-full border border-red-500/20 text-red-400 hover:bg-red-950/20 hover:text-red-300 text-sm font-medium transition-colors cursor-pointer"
             >
               Delete
-            </button>
-            <div className="flex items-center gap-3">
-              {project.quotationId && (
-                <button
-                  onClick={handleSyncFromQuotation}
-                  disabled={syncing}
-                  className="px-5 py-2.5 rounded-full border border-neutral-800 text-neutral-300 hover:bg-neutral-800 hover:text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {syncing ? "Syncing..." : "Sync with Quotation"}
-                </button>
-              )}
-              <PillButton
-                onClickFunction={handleGenerateInvoice}
-                title={generatingInvoice ? "Generating..." : "Generate Invoice"}
-                arrow={true}
-                disabled={generatingInvoice}
-              />
-            </div>
+            </Button>
+            {project.quotationId && (
+              <Button
+                variant="secondary"
+                onClick={handleSyncFromQuotation}
+                disabled={syncing}
+              >
+                {syncing ? "Syncing..." : "Sync with Quotation"}
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              onClick={handleGenerateInvoice}
+              disabled={generatingInvoice}
+            >
+              {generatingInvoice ? "Generating..." : "Generate Invoice"}
+            </Button>
           </div>
         </div>
 
@@ -265,7 +266,7 @@ export default function ProjectDetail() {
           {/* Main Content */}
           <div className="col-span-1 md:col-span-2 flex flex-col gap-6">
             {/* Description */}
-            <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-8 flex flex-col gap-4 shadow-xl">
+            <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl p-8 flex flex-col gap-4">
               <h2 className="text-lg font-medium text-white">Description</h2>
               <p className="text-neutral-400 text-sm whitespace-pre-wrap leading-relaxed">
                 {project.description || "No description provided."}
@@ -273,7 +274,7 @@ export default function ProjectDetail() {
             </div>
 
             {/* Project Deliverables (Items) */}
-            <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-8 flex flex-col gap-6 shadow-xl">
+            <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl p-8 flex flex-col gap-6">
               <h2 className="text-lg font-medium text-white">Deliverables</h2>
               {project.ProjectItem.length === 0 ? (
                 <div className="text-neutral-500 text-sm">
@@ -283,7 +284,7 @@ export default function ProjectDetail() {
                 <div className="w-full">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-neutral-800 text-xs uppercase tracking-widest text-neutral-500">
+                      <tr className="border-b border-neutral-800/60 text-xs uppercase tracking-widest text-neutral-500">
                         <th className="font-medium pb-4">Description</th>
                         <th className="font-medium pb-4 text-right">Qty</th>
                         <th className="font-medium pb-4 text-right">
@@ -292,7 +293,7 @@ export default function ProjectDetail() {
                         <th className="font-medium pb-4 text-right">Total</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-800/50">
+                    <tbody className="divide-y divide-neutral-800/60">
                       {project.ProjectItem.map((item, i) => (
                         <tr key={i} className="text-sm">
                           <td className="py-4 text-neutral-200">
@@ -311,7 +312,7 @@ export default function ProjectDetail() {
                       ))}
                     </tbody>
                     <tfoot>
-                      <tr className="border-t border-neutral-800">
+                      <tr className="border-t border-neutral-800/60">
                         <td
                           colSpan={3}
                           className="py-4 text-right text-sm text-neutral-400 uppercase tracking-wider"
@@ -332,7 +333,7 @@ export default function ProjectDetail() {
           {/* Sidebar */}
           <div className="col-span-1 flex flex-col gap-6">
             {/* Status Card */}
-            <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 flex flex-col gap-4 shadow-xl">
+            <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl p-6 flex flex-col gap-4">
               <h3 className="text-xs uppercase tracking-widest text-neutral-500">
                 Project Status
               </h3>
@@ -342,7 +343,7 @@ export default function ProjectDetail() {
                   handleStatusChange(e.target.value as ProjectDetailType["status"])
                 }
                 disabled={updatingStatus}
-                className="w-full bg-neutral-900 border border-neutral-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neutral-500"
+                className="w-full bg-neutral-900 border border-neutral-800/60 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-neutral-600"
               >
                 <option value="ACTIVE">Active</option>
                 <option value="ON_HOLD">On Hold</option>
@@ -350,12 +351,10 @@ export default function ProjectDetail() {
                 <option value="CANCELLED">Cancelled</option>
               </select>
               <div className="flex justify-between items-center mt-2">
-                <span className="text-white font-medium">
-                  {project.status.replace("_", " ")}
-                </span>
+                <StatusPill status={project.status} />
                 {project.Quotation && (
                   <Link href={`/quotations/${project.Quotation.id}`}
-                    className="text-xs bg-neutral-800 text-neutral-300 px-2.5 py-1 rounded-full border border-neutral-700 hover:bg-neutral-700 transition-colors"
+                    className="text-xs bg-neutral-900 text-neutral-300 px-2.5 py-1 rounded-full border border-neutral-800/60 hover:border-neutral-600 hover:text-white transition-colors"
                   >
                     Quote: {project.Quotation.number}
                   </Link>
@@ -364,7 +363,7 @@ export default function ProjectDetail() {
             </div>
 
             {/* Client Card */}
-            <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 flex flex-col gap-4 shadow-xl">
+            <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl p-6 flex flex-col gap-4">
               <h3 className="text-xs uppercase tracking-widest text-neutral-500">
                 Client
               </h3>
@@ -387,7 +386,7 @@ export default function ProjectDetail() {
             </div>
 
             {/* Invoices Card */}
-            <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 flex flex-col gap-4 shadow-xl">
+            <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl p-6 flex flex-col gap-4">
               <h3 className="text-xs uppercase tracking-widest text-neutral-500">
                 Invoices
               </h3>
@@ -425,9 +424,9 @@ export default function ProjectDetail() {
       {/* Delete Modal */}
       {isDeleteModalOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-8 max-w-md w-full flex flex-col gap-6 shadow-2xl">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl p-8 max-w-md w-full flex flex-col gap-6">
             <div className="flex flex-col gap-2">
-              <h3 className="text-xl font-medium text-white">Delete Project</h3>
+              <h3 className="text-2xl font-light text-white">Delete Project</h3>
               <p className="text-neutral-400 text-sm">
                 Are you sure you want to delete this project? This action cannot
                 be undone. Invoices generated from this project will not be
@@ -435,18 +434,18 @@ export default function ProjectDetail() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 justify-end mt-4">
-              <button
+              <Button
+                variant="secondary"
                 onClick={() => setIsDeleteModalOpen(false)}
-                className="px-5 py-2.5 rounded-full text-white font-medium hover:bg-neutral-800 transition-colors text-sm"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="dangerSolid"
                 onClick={handleDelete}
-                className="px-5 py-2.5 rounded-full bg-red-500 hover:bg-red-600 text-white font-medium transition-colors text-sm"
               >
                 Delete Project
-              </button>
+              </Button>
             </div>
           </div>
         </div>

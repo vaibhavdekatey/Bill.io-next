@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import { FormSkeleton } from "@/components/Skeleton";
+import { Button } from "@/components/Button";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { BankDetailsData } from "@/types";
 
@@ -46,7 +47,7 @@ const PAYMENT_TERMS_OPTIONS = [
 ];
 
 const inputCls =
-  "bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors placeholder:text-neutral-600 w-full";
+  "bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors placeholder:text-neutral-600 w-full";
 
 export default function SettingsPage() {
   const { organization } = useAuth();
@@ -148,7 +149,7 @@ export default function SettingsPage() {
       <main className="w-full py-8 px-4 md:px-12">
         <div className="flex flex-col w-full max-w-4xl mx-auto gap-8">
           <div className="flex flex-col gap-2 animate-pulse">
-            <div className="h-9 w-40 bg-neutral-800 rounded-xl" />
+            <div className="h-9 w-40 bg-neutral-800 rounded-md" />
             <div className="h-4 w-72 bg-neutral-800/60 rounded" />
           </div>
           <FormSkeleton sections={3} />
@@ -170,18 +171,19 @@ export default function SettingsPage() {
           </div>
 
           {isManager && (
-            <button
+            <Button
+              variant="primary"
               onClick={handleSave}
               disabled={saving}
-              className="px-6 py-3 cursor-pointer rounded-full bg-white text-black hover:bg-neutral-200 disabled:bg-neutral-800 disabled:text-neutral-500 text-sm font-light transition-colors self-start sm:self-auto"
+              className="self-start sm:self-auto"
             >
               {saving ? "Saving Changes..." : "Save Settings"}
-            </button>
+            </Button>
           )}
         </div>
 
         {!isManager && (
-          <div className="bg-amber-950/40 border border-amber-800/60 rounded-2xl px-5 py-3.5 text-sm text-amber-200/90 flex items-center gap-3">
+          <div className="bg-amber-950/40 border border-amber-800/60 rounded-md px-5 py-3.5 text-sm text-amber-200/90 flex items-center gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-amber-400">
               <circle cx="12" cy="12" r="10" />
               <line x1="12" y1="8" x2="12" y2="12" />
@@ -195,12 +197,12 @@ export default function SettingsPage() {
 
         {/* Feedback alerts */}
         {saveSuccess && (
-          <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm px-4 py-3 rounded-2xl animate-in fade-in duration-200">
+          <div className="bg-emerald-500/50 text-emerald-100 text-sm px-4 py-3 rounded-md animate-in fade-in duration-200">
             ✓ Settings updated successfully
           </div>
         )}
         {error && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm px-4 py-3 rounded-2xl animate-in fade-in duration-200">
+          <div className="bg-red-500/50 text-red-100 text-sm px-4 py-3 rounded-md animate-in fade-in duration-200">
             {error}
           </div>
         )}
@@ -208,7 +210,7 @@ export default function SettingsPage() {
         <form onSubmit={handleSave} className="flex flex-col gap-8">
           <fieldset disabled={!isManager} className="flex flex-col gap-8 contents">
           {/* Card 1: Document & Billing Defaults */}
-          <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 md:p-8 flex flex-col gap-6 shadow-xl">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md p-6 md:p-8 flex flex-col gap-6">
             <div className="flex flex-col gap-1">
               <h2 className="text-xl font-light text-white">Billing &amp; Invoice Defaults</h2>
               <p className="text-xs text-neutral-500">
@@ -317,7 +319,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Card 2: Banking & Payout Details */}
-          <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 md:p-8 flex flex-col gap-6 shadow-xl">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md p-6 md:p-8 flex flex-col gap-6">
             <div className="flex flex-col gap-1">
               <h2 className="text-xl font-light text-white">Bank &amp; Payment Details</h2>
               <p className="text-xs text-neutral-500">
@@ -434,7 +436,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Card 3: Default Notes & Terms Boilerplate */}
-          <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 md:p-8 flex flex-col gap-6 shadow-xl">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md p-6 md:p-8 flex flex-col gap-6">
             <div className="flex flex-col gap-1">
               <h2 className="text-xl font-light text-white">Default Notes &amp; Terms</h2>
               <p className="text-xs text-neutral-500">
@@ -478,13 +480,13 @@ export default function SettingsPage() {
           {/* Bottom Save Action */}
           {isManager && (
             <div className="flex justify-end gap-3 pb-8">
-              <button
+              <Button
                 type="submit"
+                variant="primary"
                 disabled={saving}
-                className="px-8 py-3.5 cursor-pointer rounded-full bg-white text-black hover:bg-neutral-200 disabled:bg-neutral-800 disabled:text-neutral-500 text-sm font-light transition-colors"
               >
                 {saving ? "Saving Changes..." : "Save All Settings"}
-              </button>
+              </Button>
             </div>
           )}
           </fieldset>

@@ -230,7 +230,7 @@ const Onboarding = () => {
                   Organization name *
                 </label>
                 <input
-                  className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-lg w-full transition-colors duration-200"
+                  className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-xl w-full transition-colors duration-200"
                   placeholder="e.g. Acme Studio"
                   value={organizationName}
                   onChange={(e) => setOrganizationName(e.target.value)}
@@ -244,7 +244,7 @@ const Onboarding = () => {
                   GSTIN <span className="text-white/30">(optional)</span>
                 </label>
                 <input
-                  className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-lg w-full transition-colors duration-200"
+                  className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-xl w-full transition-colors duration-200"
                   placeholder="e.g. 22AAAAA0000A1Z5"
                   value={taxId}
                   onChange={(e) => setTaxId(e.target.value.toUpperCase())}
@@ -255,7 +255,7 @@ const Onboarding = () => {
 
               <button
                 type="submit"
-                className="bg-white text-black font-medium rounded-lg py-3 w-full hover:bg-white/90 transition-colors duration-300 cursor-pointer"
+                className="bg-white text-black font-medium rounded-xl py-3 w-full hover:bg-white/90 transition-colors duration-300 cursor-pointer"
               >
                 Continue →
               </button>
@@ -289,7 +289,7 @@ const Onboarding = () => {
                     Business email
                   </label>
                   <input
-                    className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-lg w-full transition-colors duration-200"
+                    className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-xl w-full transition-colors duration-200"
                     placeholder="hello@yourstudio.com"
                     type="email"
                     value={orgEmail}
@@ -303,7 +303,7 @@ const Onboarding = () => {
                       Phone number
                     </label>
                     <input
-                      className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-lg w-full transition-colors duration-200"
+                      className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-xl w-full transition-colors duration-200"
                       placeholder="+1 (555) 000-0000"
                       type="tel"
                       value={phone}
@@ -315,7 +315,7 @@ const Onboarding = () => {
                       Website (Optional)
                     </label>
                     <input
-                      className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-lg w-full transition-colors duration-200"
+                      className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-xl w-full transition-colors duration-200"
                       placeholder="https://acmecorp.com"
                       type="url"
                       value={website}
@@ -329,7 +329,7 @@ const Onboarding = () => {
                     Business address
                   </label>
                   <textarea
-                    className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-lg w-full transition-colors duration-200 resize-none"
+                    className="bg-neutral-900 border border-neutral-800 focus:border-white/40 outline-none p-4 rounded-xl w-full transition-colors duration-200 resize-none"
                     placeholder="123 Studio Lane, Mumbai, 400001"
                     rows={3}
                     value={address}
@@ -344,7 +344,7 @@ const Onboarding = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 bg-white text-black font-medium rounded-lg py-3 hover:bg-white/90 transition-colors duration-300 disabled:opacity-50 cursor-pointer"
+                  className="flex-1 bg-white text-black font-medium rounded-xl py-3 hover:bg-white/90 transition-colors duration-300 disabled:opacity-50 cursor-pointer"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center gap-2">
@@ -421,7 +421,7 @@ const Onboarding = () => {
 
               <button
                 onClick={handleFinish}
-                className="w-full bg-white text-black font-medium rounded-lg py-3 cursor-pointer hover:bg-white/90 transition-colors duration-300 mt-2"
+                className="w-full bg-white text-black font-medium rounded-xl py-3 cursor-pointer hover:bg-white/90 transition-colors duration-300 mt-2"
               >
                 Go to Dashboard →
               </button>

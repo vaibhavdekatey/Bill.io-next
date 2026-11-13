@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import api from "@/lib/axios";
 import { TableSkeleton } from "@/components/Skeleton";
+import StatusPill from "@/components/StatusPill";
+import { ButtonLink } from "@/components/Button";
 import { getErrorMessage } from "@/lib/utils/errors";
 
 type Project = {
@@ -58,21 +60,6 @@ const Projects = () => {
     fetchProjects();
   }, []);
 
-  const getStatusColor = (status: Project["status"]) => {
-    switch (status) {
-      case "ACTIVE":
-        return "bg-blue-500/10 text-blue-400 border-blue-500/20";
-      case "ON_HOLD":
-        return "bg-amber-500/10 text-amber-400 border-amber-500/20";
-      case "COMPLETED":
-        return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
-      case "CANCELLED":
-        return "bg-neutral-500/10 text-neutral-400 border-neutral-500/20";
-      default:
-        return "bg-neutral-500/10 text-neutral-400 border-neutral-500/20";
-    }
-  };
-
   return (
     <main className="w-full overflow-y-auto py-8 px-4 md:px-12">
       <div className="flex flex-col w-full max-w-7xl mx-auto gap-8">
@@ -90,28 +77,28 @@ const Projects = () => {
 
         {/* Error State */}
         {error && (
-          <div className="p-4 rounded-xl bg-red-950/30 border border-red-500/30 text-red-400 text-sm">
+          <div className="p-4 rounded-md bg-red-950/30 border border-red-500/30 text-red-400 text-sm">
             {error}
           </div>
         )}
 
         {/* List Section */}
         {loading ? (
-          <div className="bg-neutral-950 border border-neutral-800 rounded-3xl overflow-hidden shadow-xl w-full">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md overflow-hidden w-full">
             <TableSkeleton rows={5} cols={6} />
           </div>
         ) : projects.length === 0 && !error ? (
-          <div className="w-full h-64 bg-neutral-950 border border-neutral-800 rounded-3xl flex flex-col items-center justify-center gap-4">
+          <div className="w-full h-64 bg-neutral-950 border border-neutral-800/60 rounded-md flex flex-col items-center justify-center gap-4">
             <span className="text-neutral-500 text-sm">No projects found.</span>
             <span className="text-neutral-600 text-xs">
               Convert a Quotation to start a new project.
             </span>
           </div>
         ) : (
-          <div className="bg-neutral-950 border border-neutral-800 rounded-3xl overflow-x-auto shadow-xl w-full">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md overflow-x-auto w-full">
             <table className="w-full text-left border-collapse min-w-[800px]">
               <thead>
-                <tr className="border-b border-neutral-800 bg-neutral-900/50 text-xs uppercase tracking-widest text-neutral-500">
+                <tr className="border-b border-neutral-800/60 bg-neutral-900/50 text-xs uppercase tracking-widest text-neutral-500">
                   <th className="font-medium p-6">Project Name</th>
                   <th className="font-medium p-6">Client</th>
                   <th className="font-medium p-6">Origin</th>
@@ -156,13 +143,7 @@ const Projects = () => {
                       )}
                     </td>
                     <td className="p-6">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(
-                          project.status,
-                        )}`}
-                      >
-                        {project.status.replace("_", " ")}
-                      </span>
+                      <StatusPill status={project.status} />
                     </td>
                     <td className="p-6">
                       <span className="text-neutral-400 text-sm">
@@ -177,12 +158,14 @@ const Projects = () => {
                       </span>
                     </td>
                     <td className="p-6 text-right">
-                      <Link href={`/projects/${project.id}`}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-neutral-700 hover:bg-white hover:text-black hover:border-white transition-all text-sm font-medium text-white group-hover:border-neutral-500"
+                      <ButtonLink
+                        href={`/projects/${project.id}`}
+                        variant="secondary"
+                        size="sm"
                       >
                         View
                         <svg
-                          className="w-4 h-4"
+                          className="w-3.5 h-3.5"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -194,7 +177,7 @@ const Projects = () => {
                             d="M9 5l7 7-7 7"
                           />
                         </svg>
-                      </Link>
+                      </ButtonLink>
                     </td>
                   </tr>
                 ))}

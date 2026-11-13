@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import api from "@/lib/axios";
-import PillButton from "@/components/PillButton";
+import { Button } from "@/components/Button";
 import { TableSkeleton } from "@/components/Skeleton";
 import { getErrorMessage } from "@/lib/utils/errors";
 
@@ -51,7 +51,7 @@ const formatDate = (dateStr: string) =>
   });
 
 const inputCls =
-  "bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors placeholder:text-neutral-600 w-full";
+  "bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors placeholder:text-neutral-600 w-full";
 
 export default function TeamPage() {
   const [members, setMembers] = useState<TeamMember[]>([]);
@@ -182,18 +182,18 @@ export default function TeamPage() {
           </div>
 
           {isManager && (
-            <button
+            <Button
+              variant="secondary"
               onClick={() => setIsInviteModalOpen(true)}
-              className="bg-neutral-950 text-sm p-2.5 px-4 border border-neutral-800 hover:border-neutral-400 rounded-full hover:bg-white hover:text-black flex flex-row items-center justify-center cursor-pointer gap-2 transition-all duration-300"
             >
               <span>+</span>
               <span>Invite Teammate</span>
-            </button>
+            </Button>
           )}
         </div>
 
         {/* Active Members Card */}
-        <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 md:p-8 flex flex-col gap-6 shadow-xl">
+        <div className="bg-neutral-950 border border-neutral-800/60 rounded-md p-6 md:p-8 flex flex-col gap-6">
           <div className="flex flex-col gap-1">
             <h2 className="text-xl font-light text-white">Active Members</h2>
             <p className="text-xs text-neutral-500">
@@ -211,7 +211,7 @@ export default function TeamPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-neutral-800/80 text-[10px] uppercase tracking-wider text-neutral-500">
+                  <tr className="border-b border-neutral-800/60 text-[10px] uppercase tracking-wider text-neutral-500">
                     <th className="py-3 px-2">Member</th>
                     <th className="py-3 px-2">Role</th>
                     <th className="py-3 px-2">Job Title</th>
@@ -228,7 +228,7 @@ export default function TeamPage() {
                       <tr key={member.id} className="hover:bg-neutral-900/40 transition-colors">
                         <td className="py-4 px-2">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-neutral-700 to-neutral-900 border border-neutral-700 flex items-center justify-center text-xs font-semibold text-neutral-200 shrink-0">
+                            <div className="w-10 h-10 rounded-full bg-neutral-900 border border-neutral-800/60 flex items-center justify-center text-xs font-light text-neutral-200 shrink-0">
                               {getInitials(member.User.name, member.User.email)}
                             </div>
                             <div className="flex flex-col">
@@ -242,12 +242,12 @@ export default function TeamPage() {
 
                         <td className="py-4 px-2">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
                               isOwner
-                                ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
+                                ? "bg-amber-500/50 text-amber-100"
                                 : isAdmin
-                                ? "bg-blue-500/10 text-blue-300 border-blue-500/30"
-                                : "bg-neutral-800 text-neutral-300 border-neutral-700"
+                                ? "bg-blue-500/50 text-blue-100"
+                                : "bg-neutral-700/50 text-neutral-100"
                             }`}
                           >
                             {member.role}
@@ -266,17 +266,20 @@ export default function TeamPage() {
                           <td className="py-4 px-2 text-right">
                             {!isOwner && (
                               <div className="flex items-center justify-end gap-2">
-                                <button
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
                                   onClick={() => {
                                     setEditingMember(member);
                                     setEditRole(member.role);
                                     setEditTitle(member.title || "");
                                   }}
-                                  className="text-xs text-neutral-400 hover:text-white px-3 py-1 rounded-lg border border-neutral-800 hover:border-neutral-700 transition-colors cursor-pointer"
                                 >
                                   Edit
-                                </button>
-                                <button
+                                </Button>
+                                <Button
+                                  variant="danger"
+                                  size="sm"
                                   onClick={() =>
                                     setTargetToRemove({
                                       id: member.id,
@@ -284,10 +287,9 @@ export default function TeamPage() {
                                       isInvite: false,
                                     })
                                   }
-                                  className="text-xs text-red-400/80 hover:text-red-300 px-3 py-1 rounded-lg border border-red-500/20 hover:border-red-500/40 transition-colors cursor-pointer"
                                 >
                                   Remove
-                                </button>
+                                </Button>
                               </div>
                             )}
                           </td>
@@ -303,7 +305,7 @@ export default function TeamPage() {
 
         {/* Pending Invites Card */}
         {invites.length > 0 && (
-          <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 md:p-8 flex flex-col gap-6 shadow-xl">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md p-6 md:p-8 flex flex-col gap-6">
             <div className="flex flex-col gap-1">
               <h2 className="text-xl font-light text-white">Pending Invitations ({invites.length})</h2>
               <p className="text-xs text-neutral-500">
@@ -314,7 +316,7 @@ export default function TeamPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-neutral-800/80 text-[10px] uppercase tracking-wider text-neutral-500">
+                  <tr className="border-b border-neutral-800/60 text-[10px] uppercase tracking-wider text-neutral-500">
                     <th className="py-3 px-2">Invited Email</th>
                     <th className="py-3 px-2">Assigned Role</th>
                     <th className="py-3 px-2">Job Title</th>
@@ -327,7 +329,7 @@ export default function TeamPage() {
                     <tr key={invite.id} className="hover:bg-neutral-900/40 transition-colors">
                       <td className="py-4 px-2 text-sm text-white font-light">{invite.email}</td>
                       <td className="py-4 px-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300 border border-neutral-700">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-neutral-700/50 text-neutral-100">
                           {invite.role}
                         </span>
                       </td>
@@ -339,14 +341,17 @@ export default function TeamPage() {
                       </td>
                       <td className="py-4 px-2 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <button
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => copyInviteLink(invite.token)}
-                            className="text-xs text-neutral-300 hover:text-white px-3 py-1 rounded-lg border border-neutral-800 hover:border-neutral-700 transition-colors cursor-pointer"
                           >
                             {copiedToken === invite.token ? "✓ Link Copied" : "Copy Invite Link"}
-                          </button>
+                          </Button>
                           {isManager && (
-                            <button
+                            <Button
+                              variant="danger"
+                              size="sm"
                               onClick={() =>
                                 setTargetToRemove({
                                   id: invite.id,
@@ -354,10 +359,9 @@ export default function TeamPage() {
                                   isInvite: true,
                                 })
                               }
-                              className="text-xs text-red-400/80 hover:text-red-300 px-3 py-1 rounded-lg border border-red-500/20 hover:border-red-500/40 transition-colors cursor-pointer"
                             >
                               Revoke
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </td>
@@ -370,20 +374,20 @@ export default function TeamPage() {
         )}
 
         {/* Roles & Permissions Reference */}
-        <div className="bg-neutral-950/60 border border-neutral-900 rounded-2xl p-6 flex flex-col gap-3">
+        <div className="bg-neutral-950/60 border border-neutral-900 rounded-md p-6 flex flex-col gap-3">
           <span className="text-xs uppercase tracking-wider text-neutral-500 font-medium">
             Role Permissions Overview
           </span>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-neutral-400 font-light">
-            <div className="flex flex-col gap-1 p-3 bg-neutral-900/30 rounded-xl border border-white/5">
+            <div className="flex flex-col gap-1 p-3 bg-neutral-900/30 rounded-md border border-white/5">
               <span className="text-white font-normal text-sm">Owner</span>
               <span>Full control over organization finances, banking settings, team members, and deletion.</span>
             </div>
-            <div className="flex flex-col gap-1 p-3 bg-neutral-900/30 rounded-xl border border-white/5">
+            <div className="flex flex-col gap-1 p-3 bg-neutral-900/30 rounded-md border border-white/5">
               <span className="text-white font-normal text-sm">Admin</span>
               <span>Can manage invoices, send quotations, invite teammates, and manage project workflows.</span>
             </div>
-            <div className="flex flex-col gap-1 p-3 bg-neutral-900/30 rounded-xl border border-white/5">
+            <div className="flex flex-col gap-1 p-3 bg-neutral-900/30 rounded-md border border-white/5">
               <span className="text-white font-normal text-sm">Member</span>
               <span>Can view and update active projects, client details, and drafts without seeing bank settings.</span>
             </div>
@@ -394,10 +398,11 @@ export default function TeamPage() {
       {/* ── Modal: Invite Teammate ── */}
       {isInviteModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-neutral-950 border border-neutral-800/40 rounded-3xl w-full max-w-md p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-md p-6 md:p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between">
-              <h3 className="text-3xl font-light text-white">Invite Teammate</h3>
+              <h3 className="text-2xl font-light text-white">Invite Teammate</h3>
               <button
+                type="button"
                 onClick={() => setIsInviteModalOpen(false)}
                 className="text-neutral-400 hover:text-white transition-colors cursor-pointer"
               >
@@ -406,7 +411,7 @@ export default function TeamPage() {
             </div>
 
             {inviteError && (
-              <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-xl">
+              <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-md">
                 {inviteError}
               </div>
             )}
@@ -457,21 +462,20 @@ export default function TeamPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-3 mt-4">
-                <button
-                  type="button"
+              <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-neutral-800/60">
+                <Button
+                  variant="secondary"
                   onClick={() => setIsInviteModalOpen(false)}
-                  className="px-5 py-3 cursor-pointer rounded-full border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 text-sm font-light transition-colors"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
+                  variant="primary"
                   disabled={inviting}
-                  className="px-6 py-3 cursor-pointer rounded-full bg-white text-black hover:bg-neutral-200 disabled:bg-neutral-800 disabled:text-neutral-500 text-sm font-light transition-colors"
                 >
                   {inviting ? "Sending..." : "Create Invite"}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -481,10 +485,11 @@ export default function TeamPage() {
       {/* ── Modal: Edit Member Role / Title ── */}
       {editingMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-neutral-950 border border-neutral-800/40 rounded-3xl w-full max-w-md p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-md p-6 md:p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between">
-              <h3 className="text-3xl font-light text-white">Edit Member</h3>
+              <h3 className="text-2xl font-light text-white">Edit Member</h3>
               <button
+                type="button"
                 onClick={() => setEditingMember(null)}
                 className="text-neutral-400 hover:text-white transition-colors cursor-pointer"
               >
@@ -528,21 +533,20 @@ export default function TeamPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-3 mt-4">
-                <button
-                  type="button"
+              <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-neutral-800/60">
+                <Button
+                  variant="secondary"
                   onClick={() => setEditingMember(null)}
-                  className="px-5 py-3 cursor-pointer rounded-full border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 text-sm font-light transition-colors"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
+                  variant="primary"
                   disabled={savingEdit}
-                  className="px-6 py-3 cursor-pointer rounded-full bg-white text-black hover:bg-neutral-200 disabled:bg-neutral-800 disabled:text-neutral-500 text-sm font-light transition-colors"
                 >
                   {savingEdit ? "Saving..." : "Save Changes"}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -552,7 +556,7 @@ export default function TeamPage() {
       {/* ── Modal: Confirm Remove / Revoke ── */}
       {targetToRemove && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-neutral-950 border border-neutral-800 rounded-3xl w-full max-w-sm p-6 flex flex-col gap-4 shadow-2xl">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-sm p-6 flex flex-col gap-4 shadow-2xl">
             <h3 className="text-2xl font-light text-white">
               {targetToRemove.isInvite ? "Revoke Invitation?" : "Remove Member?"}
             </h3>
@@ -561,19 +565,19 @@ export default function TeamPage() {
               <strong className="text-white font-normal">{targetToRemove.name}</strong> from this workspace?
             </p>
             <div className="flex justify-end gap-3 mt-2">
-              <button
+              <Button
+                variant="secondary"
                 onClick={() => setTargetToRemove(null)}
-                className="px-4 py-2 cursor-pointer rounded-full border border-neutral-800 text-neutral-300 hover:text-white text-sm transition-colors"
               >
                 Keep
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="dangerSolid"
                 onClick={handleRemoveTarget}
                 disabled={removing}
-                className="px-5 py-2 cursor-pointer rounded-full bg-red-600 hover:bg-red-700 text-white text-sm transition-colors disabled:opacity-50"
               >
                 {removing ? "Removing..." : targetToRemove.isInvite ? "Revoke Invite" : "Remove Member"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

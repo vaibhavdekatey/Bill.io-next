@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 ;
 import PillLink from "@/components/PillLink";
+import { Button } from "@/components/Button";
+import StatusPill from "@/components/StatusPill";
 import { useEffect, useState } from "react";
 import api from "@/lib/axios";
 import type { ProjectSummary } from "@/types";
@@ -43,14 +45,6 @@ const STATUS_FILTERS = [
   "Draft",
   "Rejected",
 ] as const;
-
-const STATUS_STYLES: Record<string, string> = {
-  ACCEPTED: "bg-emerald-500/50 text-emerald-100",
-  SENT: "bg-blue-500/50 text-blue-100",
-  REJECTED: "bg-red-500/50 text-red-100",
-  DRAFT: "bg-neutral-700/50 text-neutral-100",
-  CANCELLED: "bg-neutral-800/60 text-neutral-100",
-};
 
 const getInitials = (name: string) =>
   name
@@ -162,7 +156,7 @@ const Quotations = () => {
           </div>
           {/* Filters + Search */}
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full">
-            <div className="flex items-center gap-1 bg-neutral-950 border border-neutral-800 rounded-full p-1 overflow-x-auto w-full md:w-auto scrollbar-hide">
+            <div className="flex items-center gap-1 bg-neutral-950 border border-neutral-800/60 rounded-full p-1 overflow-x-auto w-full md:w-auto scrollbar-hide">
               {STATUS_FILTERS.map((filter) => (
                 <button
                   key={filter}
@@ -188,13 +182,13 @@ const Quotations = () => {
                 setPage(1);
               }}
               placeholder="Search Quotations..."
-              className="bg-neutral-950 border border-neutral-800 rounded-full px-4 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full md:w-64"
+              className="bg-neutral-950 border border-neutral-800/60 rounded-full px-4 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full md:w-64"
             />
           </div>
-          <div className="bg-neutral-950 border border-neutral-800 rounded-2xl overflow-x-auto">
+          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md overflow-x-auto">
             <table className="w-full min-w-[800px]">
               <thead>
-                <tr className="border-b border-neutral-800">
+                <tr className="border-b border-neutral-800/60">
                   {[
                     "Quotation",
                     "Client",
@@ -260,7 +254,7 @@ const Quotations = () => {
                           <div className="flex items-center gap-2">
                             {quotation.number}
                             {quotation.Project && quotation.Project.length > 0 && (
-                              <span className="bg-indigo-500/10 text-indigo-400 text-[10px] px-2 py-0.5 rounded border border-indigo-500/20 leading-none">
+                              <span className="bg-indigo-500/50 text-indigo-100 text-[10px] px-2 py-0.5 rounded leading-none">
                                 PROJ
                               </span>
                             )}
@@ -303,12 +297,7 @@ const Quotations = () => {
                         </td>
 
                         <td className="px-5 py-4">
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_STYLES[displayStatus]}`}
-                          >
-                            {displayStatus.charAt(0) +
-                              displayStatus.slice(1).toLowerCase()}
-                          </span>
+                          <StatusPill status={displayStatus} />
                         </td>
 
                         <td className="px-5 py-4 text-sm font-medium text-white text-right tabular-nums">
@@ -325,7 +314,7 @@ const Quotations = () => {
                               onChange={(e) =>
                                 handleStatusChange(quotation.id, e.target.value)
                               }
-                              className="bg-neutral-900 border border-neutral-800 text-neutral-400 text-xs text-center rounded-full px-2.5 py-1 hover:border-neutral-600 transition-all cursor-pointer focus:outline-none appearance-none"
+                              className="h-8 bg-neutral-900 border border-neutral-800/60 text-neutral-300 text-xs text-center rounded-full px-3 hover:border-neutral-600 transition-colors cursor-pointer focus:outline-none appearance-none"
                             >
                               <option value="DRAFT">Draft</option>
                               <option value="SENT">Sent</option>
@@ -333,21 +322,23 @@ const Quotations = () => {
                               <option value="REJECTED">Rejected</option>
                             </select>
 
-                            <button
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               onClick={() =>
                                 router.push(`/quotations/${quotation.id}`)
                               }
-                              className="text-neutral-500 hover:text-white text-xs border border-neutral-800 px-2.5 py-1 rounded-full hover:border-neutral-600 transition-all cursor-pointer h-full"
                             >
                               View
-                            </button>
+                            </Button>
 
-                            <button
+                            <Button
+                              variant="danger"
+                              size="sm"
                               onClick={() => openDeleteModal(quotation.id)}
-                              className="text-red-400/60 hover:text-red-400 text-xs border border-neutral-800 px-2.5 py-1 rounded-full hover:border-red-500/40 transition-all cursor-pointer"
                             >
                               Delete
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -359,7 +350,7 @@ const Quotations = () => {
 
             {/* Pagination */}
             {pagination && pagination.totalPages > 0 && (
-              <div className="px-5 py-4 border-t border-neutral-800 flex items-center justify-between">
+              <div className="px-5 py-4 border-t border-neutral-800/60 flex items-center justify-between">
                 <p className="text-xs text-neutral-500">
                   Showing {(pagination.page - 1) * pagination.limit + 1}–
                   {Math.min(
@@ -369,16 +360,17 @@ const Quotations = () => {
                   of {pagination.totalCount} quotations
                 </p>
                 <div className="flex items-center gap-2">
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     disabled={!pagination.hasPrevPage}
                     onClick={() => setPage((p) => p - 1)}
-                    className="px-3 py-1.5 text-xs flex flex-row gap-x-2 items-center rounded-full border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-600 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     <svg
                       className="rotate-180"
                       xmlns="http://www.w3.org/2000/svg"
-                      width="1.4em"
-                      height="1.4em"
+                      width="1.2em"
+                      height="1.2em"
                       viewBox="0 0 24 24"
                     >
                       <path d="M0 0h24v24H0z" fill="none" />
@@ -388,21 +380,21 @@ const Quotations = () => {
                       />
                     </svg>
                     Prev
-                  </button>
+                  </Button>
                   <span className="text-xs text-neutral-500 tabular-nums">
                     {pagination.page} / {pagination.totalPages}
                   </span>
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     disabled={!pagination.hasNextPage}
                     onClick={() => setPage((p) => p + 1)}
-                    className="px-3 py-1.5 text-xs flex flex-row gap-x-2 rounded-full border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-600 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     Next
                     <svg
-                      className=""
                       xmlns="http://www.w3.org/2000/svg"
-                      width="1.4em"
-                      height="1.4em"
+                      width="1.2em"
+                      height="1.2em"
                       viewBox="0 0 24 24"
                     >
                       <path d="M0 0h24v24H0z" fill="none" />
@@ -411,7 +403,7 @@ const Quotations = () => {
                         d="M4 12h12.25L11 6.75l.66-.75l6.5 6.5l-6.5 6.5l-.66-.75L16.25 13H4z"
                       />
                     </svg>
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -419,7 +411,7 @@ const Quotations = () => {
             {/* Delete Modal */}
             {isDeleteModalOpen && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-                <div className="bg-neutral-950 border border-neutral-800 rounded-3xl w-full max-w-sm p-8 flex flex-col items-center text-center gap-6 shadow-2xl">
+                <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-sm p-6 md:p-8 flex flex-col items-center text-center gap-6 shadow-2xl">
                   <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
                     <svg
                       className="w-6 h-6"
@@ -436,31 +428,33 @@ const Quotations = () => {
                     </svg>
                   </div>
                   <div className="flex flex-col gap-2">
-                    <h3 className="text-4xl font-light text-white">
+                    <h3 className="text-2xl font-light text-white">
                       Delete Quotation?
                     </h3>
                     <p className="text-sm text-neutral-400">
-                      This will permanently delete the Quotation and all it's
+                      This will permanently delete the Quotation and all its
                       items.
                     </p>
                   </div>
                   <div className="flex w-full gap-3 mt-2">
-                    <button
+                    <Button
+                      variant="secondary"
                       onClick={() => {
                         setIsDeleteModalOpen(false);
                         setDeleteTargetId(null);
                       }}
-                      className="flex-1 px-5 py-3 cursor-pointer rounded-full border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 text-sm font-light transition-colors"
+                      className="flex-1"
                     >
                       Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="dangerSolid"
                       onClick={handleDelete}
                       disabled={deleting}
-                      className="flex-1 px-5 py-3 cursor-pointer rounded-full bg-red-700 hover:bg-red-500 disabled:bg-neutral-900 disabled:text-neutral-500 text-white text-sm font-light transition-colors"
+                      className="flex-1"
                     >
                       {deleting ? "Deleting..." : "Delete"}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>

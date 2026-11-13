@@ -3,14 +3,24 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
-;
 import api from "@/lib/axios";
-import PillButton from "@/components/PillButton";
+import { Button, ButtonLink } from "@/components/Button";
+import { ActionMenu, type ActionMenuItem } from "@/components/ActionMenu";
+import StatusPill from "@/components/StatusPill";
 import { useAuth } from "@/context/AuthContext";
 import { pdf } from "@react-pdf/renderer";
 import BillPDF from "@/components/BillPDF";
 import type { PDFDocumentData } from "@/components/BillPDF";
-import { Share2, Check } from "lucide-react";
+import {
+  Share2,
+  Check,
+  Pencil,
+  FileText,
+  FolderPlus,
+  FolderKanban,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { DocumentSkeleton } from "@/components/Skeleton";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type {
@@ -18,14 +28,6 @@ import type {
   QuotationDetail,
   QuotationStatusType as QuotationStatus,
 } from "@/types";
-
-const STATUS_STYLES: Record<string, string> = {
-  PAID: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
-  SENT: "bg-blue-500/10 text-blue-400 border border-blue-500/20",
-  OVERDUE: "bg-red-500/10 text-red-400 border border-red-500/20",
-  DRAFT: "bg-neutral-700/40 text-neutral-400 border border-neutral-700",
-  CANCELLED: "bg-neutral-800/60 text-neutral-500 border border-neutral-800",
-};
 
 const formatDate = (dateStr: string) =>
   new Date(dateStr).toLocaleDateString("en-IN", {
@@ -261,13 +263,46 @@ export default function Quotation() {
     quotation.Organization?.bankDetails ||
     organization?.Organization?.bankDetails;
 
+  const linkedProject = quotation.Project?.[0];
+  const moreMenuItems: ActionMenuItem[] = [
+    ...(linkedProject
+      ? [
+          {
+            label: "View Project",
+            href: `/projects/${linkedProject.id}`,
+            icon: <FolderKanban className="w-3.5 h-3.5" />,
+          } satisfies ActionMenuItem,
+          {
+            label: syncing ? "Syncing..." : "Sync Project",
+            onClick: () => handleSyncProject(linkedProject.id),
+            icon: <RefreshCw className="w-3.5 h-3.5" />,
+            disabled: syncing,
+          } satisfies ActionMenuItem,
+        ]
+      : [
+          {
+            label: converting ? "Converting..." : "Convert to Project",
+            onClick: handleConvertToProject,
+            icon: <FolderPlus className="w-3.5 h-3.5" />,
+            disabled: converting,
+          } satisfies ActionMenuItem,
+        ]),
+    {
+      label: "Delete Quotation",
+      onClick: () => setIsDeleteModalOpen(true),
+      icon: <Trash2 className="w-3.5 h-3.5" />,
+      variant: "danger",
+      dividerBefore: true,
+    },
+  ];
+
   return (
     <main className="w-full overflow-y-auto py-8 px-4 md:px-12">
-      <div className="flex flex-col w-full max-w-4xl mx-auto gap-8">
+      <div className="flex flex-col w-full max-w-4xl mx-auto gap-6">
         {/* Navigation & Header Actions */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 print:hidden">
-          <Link href={"/quotations"}
-            // onClick={() => router.push("/quotations")}
+          <Link
+            href="/quotations"
             className="flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-sm"
           >
             <svg
@@ -288,14 +323,14 @@ export default function Quotation() {
 
           <div className="flex flex-wrap items-center gap-2">
             {quotation.shareToken && (
-              <button
+              <Button
+                variant="secondary"
                 onClick={() => {
                   const shareUrl = `${window.location.origin}/view/quotation/${quotation.shareToken}`;
                   navigator.clipboard.writeText(shareUrl);
                   setShareCopied(true);
                   setTimeout(() => setShareCopied(false), 2000);
                 }}
-                className="text-neutral-300 hover:text-white text-sm border border-neutral-800 px-5 py-2.5 rounded-full hover:border-neutral-600 transition-all cursor-pointer font-medium flex items-center gap-2"
                 title="Copy client shareable link"
               >
                 {shareCopied ? (
@@ -306,69 +341,39 @@ export default function Quotation() {
                 ) : (
                   <>
                     <Share2 className="w-3.5 h-3.5" />
-                    Share Link
+                    Share
                   </>
                 )}
-              </button>
+              </Button>
             )}
 
-            <button
-              onClick={() => router.push(`/quotations/new?edit=${quotation.id}`)}
-              className="text-neutral-300 hover:text-white text-sm border border-neutral-800 px-5 py-2.5 rounded-full hover:border-neutral-600 transition-all cursor-pointer font-medium flex items-center gap-2"
+            <ButtonLink
+              href={`/quotations/new?edit=${quotation.id}`}
+              variant="secondary"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+              <Pencil className="w-3.5 h-3.5" />
               Edit
-            </button>
-            {quotation.Project && quotation.Project.length > 0 ? (
-              <>
-                <button
-                  onClick={() => handleSyncProject(quotation.Project![0].id)}
-                  disabled={syncing}
-                  className="px-5 py-2.5 rounded-full border border-neutral-800 text-neutral-300 hover:bg-neutral-800 hover:text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {syncing ? "Syncing..." : "Sync Project"}
-                </button>
-                <button
-                  onClick={() =>
-                    router.push(`/projects/${quotation.Project![0].id}`)
-                  }
-                  className="text-indigo-400 hover:text-indigo-300 text-sm border border-indigo-500/30 bg-indigo-500/10 px-5 py-2.5 rounded-full hover:border-indigo-500/50 transition-all cursor-pointer font-medium"
-                >
-                  View Project
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={handleConvertToProject}
-                disabled={converting}
-                className="text-neutral-300 hover:text-white text-sm border border-neutral-800 px-5 py-2.5 rounded-full hover:border-neutral-600 transition-all cursor-pointer font-medium disabled:opacity-50"
-              >
-                {converting ? "Converting..." : "Convert to Project"}
-              </button>
-            )}
-            <button
-              onClick={() => setIsDeleteModalOpen(true)}
-              className="px-5 py-2.5 rounded-full border border-red-500/20 text-red-400 hover:bg-red-950/20 hover:text-red-300 text-sm font-medium transition-colors cursor-pointer"
-            >
-              Delete
-            </button>
+            </ButtonLink>
 
             {pdfData && (
-              <button
+              <Button
+                variant="primary"
                 onClick={handleViewPDF}
                 disabled={generatingPdf}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-black text-sm font-medium hover:bg-neutral-200 transition-colors cursor-pointer disabled:opacity-50"
               >
-                {generatingPdf ? "Generating..." : "Print / View PDF"}
-              </button>
+                <FileText className="w-3.5 h-3.5" />
+                {generatingPdf ? "Generating..." : "View PDF"}
+              </Button>
             )}
+
+            <ActionMenu items={moreMenuItems} />
           </div>
         </div>
 
         {/* Quotation Page Card */}
-        <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-12 flex flex-col gap-10 shadow-2xl print:border-0 print:bg-white print:text-black print:p-0">
+        <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl p-6 sm:p-10 flex flex-col gap-10 print:border-0 print:bg-white print:text-black print:p-0">
           {/* Top block: Quotation number and status */}
-          <div className="flex justify-between items-start border-b border-neutral-800 pb-8 print:border-neutral-200">
+          <div className="flex justify-between items-start border-b border-neutral-800/60 pb-8 print:border-neutral-200">
             <div className="flex flex-col gap-2">
               <span className="text-xs uppercase tracking-widest text-neutral-500 print:text-neutral-600">
                 Quotation Number
@@ -381,16 +386,12 @@ export default function Quotation() {
               <span className="text-xs uppercase tracking-widest text-neutral-500 print:text-neutral-600">
                 Status
               </span>
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider ${STATUS_STYLES[displayStatus]}`}
-              >
-                {displayStatus}
-              </span>
+              <StatusPill status={displayStatus} />
             </div>
           </div>
 
           {/* Sender and Recipient Details */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-b border-neutral-800 pb-8 print:border-neutral-200">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-b border-neutral-800/60 pb-8 print:border-neutral-200">
             {/* Issuer (From) */}
             <div className="flex flex-col gap-3">
               <span className="text-xs uppercase tracking-widest text-neutral-500 print:text-neutral-600">
@@ -458,7 +459,7 @@ export default function Quotation() {
           </div>
 
           {/* Dates */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 bg-neutral-900/40 border border-neutral-800/80 rounded-2xl px-6 py-5 print:bg-neutral-50 print:border-neutral-200 print:text-black">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 bg-neutral-900/40 border border-neutral-800/80 rounded-xl px-6 py-5 print:bg-neutral-50 print:border-neutral-200 print:text-black">
             <div className="flex flex-col">
               <span className="text-[10px] uppercase tracking-wider text-neutral-500 print:text-neutral-600">
                 Issue Date
@@ -492,10 +493,10 @@ export default function Quotation() {
             <span className="text-xs uppercase tracking-widest text-neutral-500 print:text-neutral-600">
               Line Items
             </span>
-            <div className="overflow-x-auto border border-neutral-800 rounded-2xl print:border-neutral-200">
+            <div className="overflow-x-auto border border-neutral-800/60 rounded-xl print:border-neutral-200">
               <table className="w-full min-w-[600px] text-left border-collapse">
                 <thead>
-                  <tr className="bg-neutral-900/60 border-b border-neutral-800 print:bg-neutral-50 print:border-neutral-200">
+                  <tr className="bg-neutral-900/60 border-b border-neutral-800/60 print:bg-neutral-50 print:border-neutral-200">
                     <th className="px-6 py-4 text-xs uppercase tracking-wider text-neutral-400 print:text-neutral-600 font-medium">
                       Description
                     </th>
@@ -536,19 +537,19 @@ export default function Quotation() {
           </div>
 
           {/* Calculations Summary, Bank Details and Notes */}
-          <div className="flex flex-col md:flex-row justify-between gap-8 border-t border-neutral-800 pt-8 print:border-neutral-200 print:flex-row">
+          <div className="flex flex-col md:flex-row justify-between gap-8 border-t border-neutral-800/60 pt-8 print:border-neutral-200 print:flex-row">
             <div className="flex-1 flex flex-col gap-6">
               {bankDetails &&
                 (bankDetails.bankName ||
                   bankDetails.accountNumber ||
                   bankDetails.upiId) && (
-                  <div className="flex flex-col gap-3 p-5 bg-neutral-900/50 border border-neutral-800 rounded-2xl print:bg-neutral-50 print:border-neutral-200 print:rounded-xl">
+                  <div className="flex flex-col gap-3 p-5 bg-neutral-900/50 border border-neutral-800/60 rounded-xl print:bg-neutral-50 print:border-neutral-200 print:rounded-xl">
                     <div className="flex items-center justify-between">
                       <span className="text-xs uppercase tracking-widest text-neutral-500 print:text-black print:font-bold">
                         Payment / Bank Details
                       </span>
                       {bankDetails.upiId && (
-                        <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-mono">
+                        <span className="text-xs bg-emerald-500/50 text-emerald-100 px-2.5 py-0.5 rounded-full font-mono">
                           UPI: {bankDetails.upiId}
                         </span>
                       )}
@@ -596,7 +597,7 @@ export default function Quotation() {
                   </div>
                 )}
               {quotation.notes && (
-                <div className="flex flex-col gap-2 p-5 bg-neutral-900/50 border border-neutral-800 rounded-2xl print:bg-neutral-50 print:border-neutral-200 print:rounded-xl">
+                <div className="flex flex-col gap-2 p-5 bg-neutral-900/50 border border-neutral-800/60 rounded-xl print:bg-neutral-50 print:border-neutral-200 print:rounded-xl">
                   <span className="text-xs uppercase tracking-widest text-neutral-500 print:text-black print:font-bold">
                     Client Note
                   </span>
@@ -606,7 +607,7 @@ export default function Quotation() {
                 </div>
               )}
               {quotation.terms && (
-                <div className="flex flex-col gap-2 p-5 bg-neutral-900/50 border border-neutral-800 rounded-2xl print:bg-neutral-50 print:border-neutral-200 print:rounded-xl">
+                <div className="flex flex-col gap-2 p-5 bg-neutral-900/50 border border-neutral-800/60 rounded-xl print:bg-neutral-50 print:border-neutral-200 print:rounded-xl">
                   <span className="text-xs uppercase tracking-widest text-neutral-500 print:text-black print:font-bold">
                     Terms & Conditions
                   </span>
@@ -664,7 +665,7 @@ export default function Quotation() {
                 </span>
               </div>
 
-              <div className="flex justify-between items-center border-t border-neutral-800 pt-4 mt-2 print:border-neutral-200">
+              <div className="flex justify-between items-center border-t border-neutral-800/60 pt-4 mt-2 print:border-neutral-200">
                 <span className="text-base font-medium text-white print:text-black">
                   Total Due
                 </span>
@@ -677,7 +678,7 @@ export default function Quotation() {
 
           {/* Footer details */}
           {quotation.issuerWebsite && (
-            <div className="flex flex-row justify-center items-center gap-4 border-t border-neutral-800 pt-8 mt-4 text-xs text-neutral-500 print:border-neutral-200 print:text-neutral-500">
+            <div className="flex flex-row justify-center items-center gap-4 border-t border-neutral-800/60 pt-8 mt-4 text-xs text-neutral-500 print:border-neutral-200 print:text-neutral-500">
               <span>{quotation.issuerWebsite}</span>
             </div>
           )}
@@ -686,7 +687,7 @@ export default function Quotation() {
         {/* Delete Modal */}
         {isDeleteModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-            <div className="bg-neutral-950 border border-neutral-800 rounded-3xl w-full max-w-sm p-8 flex flex-col items-center text-center gap-6 shadow-2xl">
+            <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl w-full max-w-sm p-8 flex flex-col items-center text-center gap-6">
               <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
                 <svg
                   className="w-6 h-6"
@@ -703,30 +704,32 @@ export default function Quotation() {
                 </svg>
               </div>
               <div className="flex flex-col gap-2">
-                <h3 className="text-4xl font-light text-white">
+                <h3 className="text-2xl font-light text-white">
                   Delete Quotation?
                 </h3>
                 <p className="text-sm text-neutral-400">
-                  This will permanently delete the Quotation and all it's line
+                  This will permanently delete the quotation and all its line
                   items.
                 </p>
               </div>
               <div className="flex w-full gap-3 mt-2">
-                <button
+                <Button
+                  variant="secondary"
+                  className="flex-1"
                   onClick={() => {
                     setIsDeleteModalOpen(false);
                   }}
-                  className="flex-1 px-5 py-3 cursor-pointer rounded-full border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 text-sm font-light transition-colors"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="dangerSolid"
+                  className="flex-1"
                   onClick={handleDelete}
                   disabled={deleting}
-                  className="flex-1 px-5 py-3 cursor-pointer rounded-full bg-red-700 hover:bg-red-500 disabled:bg-neutral-900 disabled:text-neutral-500 text-white text-sm font-light transition-colors"
                 >
                   {deleting ? "Deleting..." : "Delete"}
-                </button>
+                </Button>
               </div>
             </div>
           </div>

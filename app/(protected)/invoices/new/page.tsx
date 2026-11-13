@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-;
 import api from "@/lib/axios";
-import PillButton from "@/components/PillButton";
+import { Button, ButtonLink } from "@/components/Button";
 import { useAuth } from "@/context/AuthContext";
 import { formatCurrency, round2 } from "@/lib/utils/calculations";
 import type { AddressInput, DocumentLineItem } from "@/types";
@@ -196,6 +195,11 @@ export default function NewInvoice() {
     fetchInvoiceNumber();
   }, [pathname]);
 
+  const searchParams = useSearchParams();
+  const editId = searchParams.get("edit");
+  const prefillClientId = searchParams.get("clientId");
+  const isEditMode = !!editId;
+
   useEffect(() => {
     const fetchClients = async () => {
       try {
@@ -237,16 +241,19 @@ export default function NewInvoice() {
         });
 
         setClients(mappedClients);
+        if (
+          !editId &&
+          prefillClientId &&
+          mappedClients.some((c) => c.id === prefillClientId)
+        ) {
+          setClientId((prev) => prev || prefillClientId);
+        }
       } catch (err) {
         console.error("Failed to fetch clients:", err);
       }
     };
     fetchClients();
-  }, []);
-
-  const searchParams = useSearchParams();
-  const editId = searchParams.get("edit");
-  const isEditMode = !!editId;
+  }, [editId, prefillClientId]);
 
   useEffect(() => {
     if (!editId) return;
@@ -390,17 +397,17 @@ export default function NewInvoice() {
 
   return (
     <div className="min-h-screen bg-black text-white font-lexend font-light">
-      <div className="sticky top-0 z-10 px-4 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-black">
+      <div className="sticky top-0 z-10 px-4 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-black border-b border-neutral-800/60">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => router.push("/invoices")}
-            className="text-neutral-400 cursor-pointer aspect-square w-10 rounded-full border border-neutral-400 hover:bg-neutral-200 hover:border-white hover:text-black transition-all duration-500 ease-in-out flex items-center justify-center"
+          <ButtonLink
+            href="/invoices"
+            variant="secondary"
+            size="icon"
+            aria-label="Back to Invoices"
           >
             <svg
-              className="rotate-180"
+              className="rotate-180 w-4 h-4"
               xmlns="http://www.w3.org/2000/svg"
-              width="1.8em"
-              height="1.8em"
               viewBox="0 0 24 24"
             >
               <path d="M0 0h24v24H0z" fill="none" />
@@ -409,17 +416,17 @@ export default function NewInvoice() {
                 stroke="currentColor"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeWidth="1"
+                strokeWidth="1.5"
                 d="M19 12H5m14 0l-4 4m4-4l-4-4"
               />
             </svg>
-          </button>
+          </ButtonLink>
           <div>
             <div className="flex flex-col">
-              <h1 className="text-4xl font-light -tracking-[4%] ">
+              <h1 className="text-4xl font-light -tracking-[4%]">
                 {isEditMode ? "Edit Invoice" : "New Invoice"}
               </h1>
-              <p className="text-neutral-400 text-base ">
+              <p className="text-neutral-400 text-base">
                 {isEditMode
                   ? "Update your invoice details"
                   : "Create a New Invoice"}
@@ -429,21 +436,20 @@ export default function NewInvoice() {
         </div>
 
         <div className="flex flex-wrap gap-2 sm:ml-auto w-full sm:w-auto">
-          <PillButton
-            className="w-fit h-fit"
-            onClickFunction={() => handleSubmit("DRAFT")}
-            arrow={true}
-            title={isEditMode ? "Update Draft" : "Save Draft"}
+          <Button
+            variant="secondary"
+            onClick={() => handleSubmit("DRAFT")}
             disabled={submitting}
-          />
-          <PillButton
-            className="w-fit h-fit"
-            onClickFunction={() => handleSubmit("SENT")}
-            arrow={true}
-            title={isEditMode ? "Update Invoice" : "Send Invoice"}
+          >
+            {isEditMode ? "Update Draft" : "Save Draft"}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => handleSubmit("SENT")}
             disabled={submitting}
-            varient=""
-          />
+          >
+            {isEditMode ? "Update Invoice" : "Send Invoice"}
+          </Button>
         </div>
       </div>
 
@@ -756,12 +762,12 @@ export default function NewInvoice() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-neutral-800">
+              <tbody className="divide-y divide-neutral-800/60">
                 {items.map((item) => (
                   <tr key={item.id}>
                     <td className="py-2 pr-2">
                       <input
-                        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
+                        className="w-full bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
                         value={item.description}
                         onChange={(e) =>
                           updateItem(item.id, "description", e.target.value)
@@ -772,7 +778,7 @@ export default function NewInvoice() {
                     <td className="py-2 pr-2">
                       <input
                         type="number"
-                        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
+                        className="w-full bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
                         value={item.quantity}
                         onChange={(e) =>
                           updateItem(
@@ -786,7 +792,7 @@ export default function NewInvoice() {
                     <td className="py-2 pr-2">
                       <input
                         type="number"
-                        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
+                        className="w-full bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
                         value={item.unitPrice}
                         onChange={(e) =>
                           updateItem(
@@ -800,7 +806,7 @@ export default function NewInvoice() {
                     <td className="py-2 pr-2">
                       <input
                         type="number"
-                        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
+                        className="w-full bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
                         value={item.taxPercent}
                         onChange={(e) =>
                           updateItem(
@@ -820,12 +826,15 @@ export default function NewInvoice() {
                       ).toLocaleString("en-IN")}
                     </td>
                     <td className="py-2">
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={() => removeItem(item.id)}
-                        className="text-neutral-600 hover:text-red-400 transition-colors text-sm"
+                        aria-label="Remove item"
+                        className="hover:text-red-400"
                       >
                         ✕
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -834,13 +843,14 @@ export default function NewInvoice() {
             </div>
 
             <button
+              type="button"
               onClick={addItem}
-              className="mt-3 w-full border border-dashed border-neutral-700 rounded-lg py-2 text-sm text-neutral-500 hover:text-white hover:border-neutral-500 transition-all"
+              className="mt-3 w-full border border-dashed border-neutral-800/60 rounded-md py-2.5 text-sm text-neutral-400 hover:text-white hover:border-neutral-600 transition-colors cursor-pointer"
             >
               + Add line item
             </button>
 
-            <div className="mt-4 flex flex-col gap-2 border-t border-neutral-800 pt-4">
+            <div className="mt-4 flex flex-col gap-2 border-t border-neutral-800/60 pt-4">
               <TotalRow
                 label="Subtotal"
                 value={formatCurrency(subtotal, currency)}
@@ -852,7 +862,7 @@ export default function NewInvoice() {
                   type="number"
                   min={0}
                   max={100}
-                  className="w-20 bg-neutral-900 border border-neutral-800 rounded-lg px-2 py-1 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
+                  className="w-20 bg-neutral-900 border border-neutral-800/60 rounded-md px-2 py-1 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
                   value={discountPercentage}
                   onChange={(e) =>
                     setDiscountPercentage(
@@ -871,7 +881,7 @@ export default function NewInvoice() {
                     id="discountRemark"
                     type="text"
                     placeholder="e.g. Festive offer, 10% partner rate"
-                    className="w-full sm:w-64 bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-1 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
+                    className="w-full sm:w-64 bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-1 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
                     value={discountRemark}
                     onChange={(e) => setDiscountRemark(e.target.value)}
                   />
@@ -922,7 +932,7 @@ export default function NewInvoice() {
               <input
                 placeholder={invoiceNumber}
                 disabled
-                className={`bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full `}
+                className="bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-neutral-500 placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full"
               />
             </MetaField>
             <MetaField label="Issue date">
@@ -966,7 +976,7 @@ export default function NewInvoice() {
                   ₹{taxTotal.toLocaleString("en-IN")}
                 </span>
               </div>
-              <div className="flex justify-between font-medium text-white border-t border-neutral-800 pt-2 mt-1">
+              <div className="flex justify-between font-medium text-white border-t border-neutral-800/60 pt-2 mt-1">
                 <span>Total</span>
                 <span className="tabular-nums">
                   ₹{total.toLocaleString("en-IN")}
@@ -975,21 +985,22 @@ export default function NewInvoice() {
             </div>
 
             <div className="flex flex-col gap-2 mt-2">
-              <PillButton
-                className="w-full h-fit"
-                onClickFunction={() => handleSubmit("DRAFT")}
-                arrow={true}
-                title={isEditMode ? "Update Draft" : "Save Draft"}
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => handleSubmit("DRAFT")}
                 disabled={submitting}
-              />
-              <PillButton
-                className="w-full h-fit"
-                onClickFunction={() => handleSubmit("SENT")}
-                arrow={true}
-                title={isEditMode ? "Update Invoice" : "Send Invoice"}
+              >
+                {isEditMode ? "Update Draft" : "Save Draft"}
+              </Button>
+              <Button
+                variant="primary"
+                className="w-full"
+                onClick={() => handleSubmit("SENT")}
                 disabled={submitting}
-                varient=""
-              />
+              >
+                {isEditMode ? "Update Invoice" : "Send Invoice"}
+              </Button>
             </div>
           </Panel>
         </div>
@@ -1008,7 +1019,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-neutral-950 border border-neutral-800 rounded-2xl overflow-hidden">
+    <div className="bg-neutral-950 border border-neutral-800/60 rounded-md overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-800/60">
         <h3 className="text-base font-light">{title}</h3>
         {hint && <span className="text-base text-neutral-500">{hint}</span>}
@@ -1026,7 +1037,7 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-neutral-950 border border-neutral-800 rounded-2xl overflow-hidden">
+    <div className="bg-neutral-950 border border-neutral-800/60 rounded-md overflow-hidden">
       <div className="px-4 py-3 border-b border-neutral-800/60">
         <h4 className="text-base font-light">{title}</h4>
       </div>
@@ -1073,7 +1084,7 @@ function Input({
 }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full ${className}`}
+      className={`bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full ${className}`}
       {...props}
     />
   );
@@ -1086,7 +1097,7 @@ function Textarea({
   return (
     <textarea
       rows={3}
-      className={`bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full resize-none ${className}`}
+      className={`bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full resize-none ${className}`}
       {...props}
     />
   );
@@ -1105,7 +1116,7 @@ function Select({
     <select
       value={value}
       onChange={(e) => onChange?.(e.target.value)}
-      className="bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-neutral-600 w-full cursor-pointer"
+      className="bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-neutral-600 w-full cursor-pointer"
     >
       {children}
     </select>
@@ -1125,7 +1136,7 @@ function TotalRow({
 }) {
   return (
     <div
-      className={`flex justify-between text-sm ${bold ? "font-semibold text-white border-t border-neutral-800 pt-2 mt-1" : "text-neutral-400"}`}
+      className={`flex justify-between text-sm ${bold ? "font-semibold text-white border-t border-neutral-800/60 pt-2 mt-1" : "text-neutral-400"}`}
     >
       <span>{label}</span>
       <span className={`${className} tabular-nums`}>{value}</span>

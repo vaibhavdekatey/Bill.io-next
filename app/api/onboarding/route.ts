@@ -21,6 +21,15 @@ export const POST = withAuth(async (req, user) => {
     }
   }
 
+  const existingMembership = await prisma.organizationMember.findFirst({
+    where: { userId },
+    select: { id: true },
+  });
+
+  if (existingMembership) {
+    throw new ApiError(409, "You already belong to an organization");
+  }
+
   const newOrganization = await prisma.$transaction(async (tx) => {
     const org = await tx.organization.create({
       data: {

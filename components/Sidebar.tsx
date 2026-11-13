@@ -1,3 +1,9 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import DashboardLogo from "../assets/icons/dashboard.svg";
 import InvoiceLogo from "../assets/icons/invoice.svg";
@@ -6,9 +12,6 @@ import FolderLogo from "../assets/icons/folder.svg";
 import TimeLogo from "../assets/icons/time.svg";
 import TeamLogo from "../assets/icons/team.svg";
 import CogLogo from "../assets/icons/cog.svg";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
 
 const getInitials = (name?: string | null, email?: string | null) => {
   if (name && name.trim()) {
@@ -27,8 +30,9 @@ const getInitials = (name?: string | null, email?: string | null) => {
 type NavItem = {
   label: string;
   href: string;
-  icon: typeof DashboardLogo;
+  icon: React.ComponentType<{ className?: string }>;
 };
+
 type WorkspaceNav = {
   workspace: NavItem[];
   other: NavItem[];
@@ -67,97 +71,123 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     router.push("/login");
   };
 
-  const isActive = (href: string) => {
-    return (
-      pathname === href || pathname.startsWith(href + "/")
-    );
-  };
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(href + "/");
+
+  const profileActive = isActive("/profile");
 
   return (
     <>
       {/* Mobile backdrop */}
       {isOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm"
           onClick={onClose}
         />
       )}
-      <aside className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:left-0 lg:translate-x-0 w-[300px] shrink-0 flex flex-col py-4 px-6 h-screen border-r border-r-neutral-700/40 bg-neutral-950 justify-between overflow-y-auto ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
-      <div className="flex flex-col justify-start">
-        <div className="w-18 h-fit  pb-6 pt-2">
-          <img
-            className="w-full h-full"
-            src="/bill.io_ico.svg"
-            alt="Bill.io Icon"
-          />
-        </div>
-        <div className="border-b-[1px] border-b-neutral-700/40" />
-        <div className="w-full h-full flex flex-col mt-8">
-          {Object.entries(workspaceNav).map(([heading, items]) => {
-            return (
-              <div className="flex flex-col mt-4" key={heading}>
-                <h3 className="uppercase text-sm text-neutral-400 mb-2">
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:left-0 lg:translate-x-0 w-[300px] shrink-0 flex flex-col py-4 px-6 h-screen border-r border-neutral-800/60 bg-neutral-950 justify-between overflow-y-auto ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex flex-col justify-start">
+          <div className="flex items-center justify-between pb-6 pt-2">
+            <Link
+              href="/dashboard"
+              onClick={onClose}
+              className="w-18 h-fit block"
+              aria-label="Go to Dashboard"
+            >
+              <img
+                className="w-full h-full"
+                src="/bill.io_ico.svg"
+                alt="Bill.io"
+              />
+            </Link>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close navigation menu"
+              className="lg:hidden p-1.5 rounded-md text-neutral-400 hover:text-white hover:bg-neutral-900 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="border-b border-neutral-800/60" />
+
+          <nav className="w-full flex flex-col mt-7 gap-5" aria-label="Main navigation">
+            {Object.entries(workspaceNav).map(([heading, items]) => (
+              <div className="flex flex-col gap-0.5" key={heading}>
+                <h3 className="uppercase text-xs tracking-widest text-neutral-500 font-normal mb-1.5">
                   {heading}
                 </h3>
 
                 {items.map((item) => {
-                  // const isNotActive = {item.label === disabled;}
-                  const isNotActive = isActive(item.href);
+                  const active = isActive(item.href);
                   const Icon = item.icon;
 
                   return (
-                    <Link href={item.href}
+                    <Link
+                      href={item.href}
                       key={item.href}
-                      onClick={() => onClose()}
-                      className={`flex flex-row items-center justify-start font-light gap-3 p-2 rounded-[0.3em] cursor-pointer duration-200 transition-colors ease-in-out ${isNotActive ? "bg-white text-black" : "hover:bg-neutral-800/60 text-white"} `}
+                      onClick={onClose}
+                      className={`flex flex-row items-center justify-start font-light gap-3 p-2 rounded-md cursor-pointer duration-200 transition-colors ease-in-out ${
+                        active
+                          ? "bg-white text-black"
+                          : "text-neutral-200 hover:text-white hover:bg-neutral-900/80"
+                      }`}
                     >
-                      {/* <img
-                        style={{ fill: "white" }}
-                        src={item.icon}
-                        alt=""
-                        className={`w-6 h-6 ${isNotActive ? "text-white" : "text-black"}`}
-                      /> */}{" "}
-                      <Icon className="w-5 h-5" />
-                      {item.label}
+                      <Icon className="w-5 h-5 shrink-0" />
+                      <span>{item.label}</span>
                     </Link>
                   );
                 })}
               </div>
-            );
-          })}
+            ))}
+          </nav>
         </div>
-      </div>
-      <div className="pt-4 border-t border-neutral-800/80 mt-6">
-        <div className="flex items-stretch gap-2">
-          <Link
-            href="/profile"
-            onClick={() => onClose()}
-            className="group flex-1 min-w-0 flex items-center gap-3 p-2.5 rounded-xl border border-neutral-800/80 bg-neutral-900/40 hover:bg-neutral-800/60 hover:border-neutral-700/80 transition-all duration-200 cursor-pointer"
-          >
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-neutral-700 via-neutral-800 to-neutral-900 border border-neutral-600/50 flex items-center justify-center text-xs font-semibold text-neutral-200 shrink-0 shadow-inner group-hover:border-neutral-500 transition-colors">
-              {getInitials(user?.name, user?.email)}
-            </div>
-            <div className="flex flex-col min-w-0 flex-1">
-              <span className="text-sm font-medium text-neutral-200 group-hover:text-white transition-colors truncate">
-                {user?.name || "Account"}
-              </span>
-              <span className="text-xs text-neutral-400 group-hover:text-neutral-300 transition-colors truncate">
-                {organization?.title || organization?.Organization?.name || user?.email || "View profile"}
-              </span>
-            </div>
-          </Link>
 
-          <button
-            onClick={handleLogout}
-            title="Log out"
-            aria-label="Log out"
-            className="w-11 flex items-center justify-center text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-xl border border-neutral-800/80 hover:border-red-500/30 transition-all duration-200 shrink-0 cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+        <div className="pt-3.5 border-t border-neutral-800/60 mt-6">
+          <div className="flex items-stretch gap-1.5">
+            <Link
+              href="/profile"
+              onClick={onClose}
+              className={`group flex-1 min-w-0 flex items-center gap-2.5 p-2 rounded-md border transition-colors duration-200 cursor-pointer ${
+                profileActive
+                  ? "border-neutral-600 bg-neutral-900/70"
+                  : "border-neutral-800/60 bg-neutral-900/30 hover:bg-neutral-900/70 hover:border-neutral-600"
+              }`}
+            >
+              <div className="w-8 h-8 rounded-full bg-neutral-900 border border-neutral-800/60 group-hover:bg-white group-hover:text-black group-hover:border-white text-neutral-300 flex items-center justify-center text-[11px] font-normal tracking-wider shrink-0 transition-colors duration-200">
+                {getInitials(user?.name, user?.email)}
+              </div>
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="text-sm font-light text-neutral-200 group-hover:text-white transition-colors truncate leading-tight">
+                  {user?.name || "Account"}
+                </span>
+                <span className="text-xs font-light text-neutral-500 group-hover:text-neutral-400 transition-colors truncate mt-0.5 leading-tight">
+                  {organization?.title ||
+                    organization?.Organization?.name ||
+                    user?.email ||
+                    "View profile"}
+                </span>
+              </div>
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Log out"
+              aria-label="Log out"
+              className="w-10 flex items-center justify-center text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-md border border-neutral-800/60 bg-neutral-900/30 hover:border-red-500/30 transition-colors duration-200 shrink-0 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
-      </div>
-    </aside>
+      </aside>
     </>
   );
 };

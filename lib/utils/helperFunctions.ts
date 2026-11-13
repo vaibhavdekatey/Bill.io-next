@@ -23,39 +23,68 @@ export const generateShareToken = (): string => {
   return crypto.randomBytes(16).toString("hex");
 };
 
-export const generateNextNumber = async (
+const formatDocumentNumber = (
+  prefix: string,
+  sequenceNumber: number
+): string => `${prefix}-${String(sequenceNumber).padStart(3, "0")}`;
+
+export const previewNextNumber = async (
   organizationId: string,
-  str: string,
-  customPrefix?: string,
-) => {
+  str: "INV" | "QUO",
+  customPrefix?: string
+): Promise<string> => {
   const isInvoice = str === "INV";
-  const prefix = (customPrefix && customPrefix.trim()) || (isInvoice ? "INV" : "QUO");
-
-  if (isInvoice) {
-    const lastInvoice = await prisma.invoice.findFirst({
-      where: { organizationId },
-      orderBy: { createdAt: "desc" },
-      select: { number: true },
-    });
-    if (!lastInvoice) return `${prefix}-001`;
-    const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const prefixRegex = new RegExp(`^${escapedPrefix}-(\\d+)$`);
-    const match = lastInvoice.number.match(prefixRegex) || lastInvoice.number.match(/(\d+)$/);
-    const lastNumber = match && match[1] ? parseInt(match[1], 10) : 0;
-    return `${prefix}-${String(lastNumber + 1).padStart(3, "0")}`;
-  }
-
-  const lastQuotation = await prisma.quotation.findFirst({
-    where: { organizationId },
-    orderBy: { createdAt: "desc" },
-    select: { number: true },
+  const org = await prisma.organization.findUnique({
+    where: { id: organizationId },
+    select: {
+      invoicePrefix: true,
+      quotationPrefix: true,
+      nextInvoiceSeq: true,
+      nextQuotationSeq: true,
+    },
   });
-  if (!lastQuotation) return `${prefix}-001`;
-  const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const prefixRegex = new RegExp(`^${escapedPrefix}-(\\d+)$`);
-  const match = lastQuotation.number.match(prefixRegex) || lastQuotation.number.match(/(\d+)$/);
-  const lastNumber = match && match[1] ? parseInt(match[1], 10) : 0;
-  return `${prefix}-${String(lastNumber + 1).padStart(3, "0")}`;
+
+  const prefix =
+    (customPrefix && customPrefix.trim()) ||
+    (isInvoice ? org?.invoicePrefix : org?.quotationPrefix)?.trim() ||
+    (isInvoice ? "INV" : "QUO");
+
+  const nextSeq = isInvoice
+    ? (org?.nextInvoiceSeq ?? 1)
+    : (org?.nextQuotationSeq ?? 1);
+
+  return formatDocumentNumber(prefix, nextSeq);
+};
+
+export const allocateNextNumber = async (
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  str: "INV" | "QUO",
+  customPrefix?: string
+): Promise<string> => {
+  const isInvoice = str === "INV";
+  const updatedOrg = await tx.organization.update({
+    where: { id: organizationId },
+    data: isInvoice
+      ? { nextInvoiceSeq: { increment: 1 } }
+      : { nextQuotationSeq: { increment: 1 } },
+    select: {
+      invoicePrefix: true,
+      quotationPrefix: true,
+      nextInvoiceSeq: true,
+      nextQuotationSeq: true,
+    },
+  });
+
+  const prefix =
+    (customPrefix && customPrefix.trim()) ||
+    (isInvoice ? updatedOrg.invoicePrefix : updatedOrg.quotationPrefix)?.trim() ||
+    (isInvoice ? "INV" : "QUO");
+
+  const allocatedSeq =
+    (isInvoice ? updatedOrg.nextInvoiceSeq : updatedOrg.nextQuotationSeq) - 1;
+
+  return formatDocumentNumber(prefix, allocatedSeq);
 };
 
 export const getOrganizationIdForUser = async (userId: string, cachedOrgId?: string) => {

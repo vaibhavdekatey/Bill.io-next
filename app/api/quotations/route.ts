@@ -4,12 +4,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 import {
+  allocateNextNumber,
   calculateTotals,
-  generateNextNumber,
   generateShareToken,
   getOrganizationIdForUser,
   mapLineItemsForCreate,
   normalize,
+  previewNextNumber,
   resolveClient,
 } from "@/lib/utils/helperFunctions";
 
@@ -36,15 +37,7 @@ export const GET = withAuth(async (req, user) => {
     const action = url.searchParams.get("action");
 
     if (action === "generate") {
-      const org = await prisma.organization.findUnique({
-        where: { id: organizationId },
-        select: { quotationPrefix: true },
-      });
-      const getQUONumber = await generateNextNumber(
-        organizationId,
-        "QUO",
-        org?.quotationPrefix || "QUO"
-      );
+      const getQUONumber = await previewNextNumber(organizationId, "QUO");
       return NextResponse.json(
         {
           statusCode: 200,
@@ -210,11 +203,6 @@ export const POST = withAuth(async (req, user) => {
       where: { id: userId },
     });
 
-    const invNum = await generateNextNumber(
-      organizationId,
-      "QUO",
-      organization.quotationPrefix || "QUO"
-    );
     const body = await req.json();
 
     const client = await resolveClient(organizationId, body);
@@ -237,44 +225,53 @@ export const POST = withAuth(async (req, user) => {
     const discountRemark = normalize(body.discountRemark);
     const { subtotal, taxTotal, total } = calculateTotals(body.items, discount);
 
-    const quotation = await prisma.quotation.create({
-      data: {
+    const quotation = await prisma.$transaction(async (tx) => {
+      const quoNum = await allocateNextNumber(
+        tx,
         organizationId,
-        clientId: client?.id ?? null,
-        number: invNum,
-        shareToken: generateShareToken(),
-        status: body.status ?? "DRAFT",
-        currency: body.currency ?? organization.defaultCurrency ?? "INR",
-        validUntil: body.dueDate ? new Date(body.dueDate) : null,
-        subtotal,
-        taxTotal,
-        total,
-        issuerName: currentUser?.name || organization.name,
-        issuerCompany: organization.name,
-        issuerAddress: organization.address || "",
-        issuerEmail: organization.email || currentUser?.email || null,
-        issuerPhone: organization.phone || currentUser?.phoneNumber || null,
-        issuerWebsite: organization.website || null,
-        issuerBankDetails:
-          (organization.bankDetails as Prisma.InputJsonValue | null) ?? undefined,
-        clientName,
-        discount: discount || 0,
-        discountRemark,
-        clientCompany,
-        clientAddress,
-        clientEmail,
-        clientPhone,
-        notes: body.notes || null,
-        terms: body.terms || null,
-        QuotationItem: {
-          create: mapLineItemsForCreate(body.items),
+        "QUO",
+        organization.quotationPrefix || "QUO"
+      );
+
+      return tx.quotation.create({
+        data: {
+          organizationId,
+          clientId: client?.id ?? null,
+          number: quoNum,
+          shareToken: generateShareToken(),
+          status: body.status ?? "DRAFT",
+          currency: body.currency ?? organization.defaultCurrency ?? "INR",
+          validUntil: body.dueDate ? new Date(body.dueDate) : null,
+          subtotal,
+          taxTotal,
+          total,
+          issuerName: currentUser?.name || organization.name,
+          issuerCompany: organization.name,
+          issuerAddress: organization.address || "",
+          issuerEmail: organization.email || currentUser?.email || null,
+          issuerPhone: organization.phone || currentUser?.phoneNumber || null,
+          issuerWebsite: organization.website || null,
+          issuerBankDetails:
+            (organization.bankDetails as Prisma.InputJsonValue | null) ?? undefined,
+          clientName,
+          discount: discount || 0,
+          discountRemark,
+          clientCompany,
+          clientAddress,
+          clientEmail,
+          clientPhone,
+          notes: body.notes || null,
+          terms: body.terms || null,
+          QuotationItem: {
+            create: mapLineItemsForCreate(body.items),
+          },
         },
-      },
-      include: {
-        Client: true,
-        QuotationItem: true,
-        Project: true,
-      },
+        include: {
+          Client: true,
+          QuotationItem: true,
+          Project: true,
+        },
+      });
     });
 
     return NextResponse.json(

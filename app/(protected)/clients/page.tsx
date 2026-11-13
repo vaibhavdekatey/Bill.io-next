@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 ;
-import PillButton from "@/components/PillButton";
+import { Button } from "@/components/Button";
 import api from "@/lib/axios";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { AddressInput } from "@/types";
@@ -205,19 +205,16 @@ export default function Clients() {
                 Clients
               </h1>
             </div>
-            <PillButton
-              onClickFunction={openAddModal}
-              arrow={false}
-              disabled={false}
-              title="Add client"
-            />
+            <Button variant="primary" onClick={openAddModal}>
+              Add client
+            </Button>
           </div>
 
           {/* Clients Table */}
-          <div className="w-full bg-neutral-950 border border-neutral-800 rounded-2xl overflow-x-auto shadow-xl">
+          <div className="w-full bg-neutral-950 border border-neutral-800/60 rounded-md overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[800px]">
               <thead>
-                <tr className="bg-neutral-900/40 border-b border-neutral-800">
+                <tr className="bg-neutral-900/40 border-b border-neutral-800/60">
                   <th className="px-6 py-4 text-xs uppercase tracking-wider text-neutral-500 font-medium">
                     Client
                   </th>
@@ -272,7 +269,7 @@ export default function Clients() {
                       >
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-neutral-800 flex items-center justify-center text-xs font-semibold text-neutral-300">
+                            <div className="w-9 h-9 rounded-full bg-neutral-900 border border-neutral-800/60 flex items-center justify-center text-xs font-normal text-neutral-300 shrink-0">
                               {getInitials(client.name)}
                             </div>
                             <span className="text-sm font-medium text-white">
@@ -288,7 +285,7 @@ export default function Clients() {
                         </td>
                         <td className="px-6 py-5 text-sm">
                           {client.Project && client.Project.length > 0 ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/50 text-indigo-100">
                               {client.Project.length} Project{client.Project.length !== 1 ? 's' : ''}
                             </span>
                           ) : (
@@ -299,26 +296,23 @@ export default function Clients() {
                           {displayTax}
                         </td>
                         <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex justify-end gap-3">
-                            <PillButton
-                              onClickFunction={() => openEditModal(client)}
-                              disabled={false}
-                              title={
-                                <>
-                                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
-                                  Edit
-                                </>
-                              }
-                              arrow={false}
-                            />
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => openEditModal(client)}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+                              Edit
+                            </Button>
 
-                            <PillButton
-                              onClickFunction={() => openDeleteModal(client.id)}
-                              disabled={false}
-                              title="Delete"
-                              arrow={false}
-                              className="text-red-400"
-                            />
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() => openDeleteModal(client.id)}
+                            >
+                              Delete
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -332,9 +326,9 @@ export default function Clients() {
           {/* Modal Overlay */}
           {isModalOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-              <div className="bg-neutral-950 border border-neutral-800/40 rounded-3xl w-full max-w-lg p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-250">
+              <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-lg p-6 md:p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-250 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-4xl font-light text-white">
+                  <h3 className="text-2xl font-light text-white">
                     {editingClient ? "Edit Client" : "New Client"}
                   </h3>
                   <button
@@ -357,7 +351,7 @@ export default function Clients() {
                   </button>
                 </div>
                 {formError && (
-                  <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-xl">
+                  <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-md">
                     {formError}
                   </div>
                 )}
@@ -373,7 +367,7 @@ export default function Clients() {
                         setForm({ ...form, name: e.target.value })
                       }
                       placeholder="e.g. Priyesh Shah"
-                      className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                      className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                       required
                     />
                   </div>
@@ -388,7 +382,7 @@ export default function Clients() {
                         setForm({ ...form, companyName: e.target.value })
                       }
                       placeholder="e.g. Acme Labs"
-                      className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                      className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -402,7 +396,7 @@ export default function Clients() {
                         setForm({ ...form, email: e.target.value })
                       }
                       placeholder="e.g. priyesh@acme.com"
-                      className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                      className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -416,7 +410,7 @@ export default function Clients() {
                         setForm({ ...form, phoneNumber: e.target.value })
                       }
                       placeholder="e.g. +1 234 567 8900"
-                      className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                      className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -430,7 +424,7 @@ export default function Clients() {
                         setForm({ ...form, taxId: e.target.value })
                       }
                       placeholder="e.g. 27ABCDE1234F1Z5"
-                      className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                      className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                     />
                   </div>
                   {/* Address Section */}
@@ -448,7 +442,7 @@ export default function Clients() {
                         })
                       }
                       placeholder="Address Line 1 (Street, House No.)"
-                      className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                      className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                     />
                     <input
                       type="text"
@@ -460,7 +454,7 @@ export default function Clients() {
                         })
                       }
                       placeholder="Address Line 2 (Apartment, Suite, Unit)"
-                      className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                      className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                     />
                     <input
                       type="text"
@@ -472,7 +466,7 @@ export default function Clients() {
                         })
                       }
                       placeholder="Address Line 3 (Landmark, Area)"
-                      className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                      className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                     />
                     <div className="grid grid-cols-3 gap-3">
                       <input
@@ -485,7 +479,7 @@ export default function Clients() {
                           })
                         }
                         placeholder="City"
-                        className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                        className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                       />
                       <input
                         type="text"
@@ -497,7 +491,7 @@ export default function Clients() {
                           })
                         }
                         placeholder="State"
-                        className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                        className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                       />
                       <input
                         type="text"
@@ -512,25 +506,24 @@ export default function Clients() {
                           })
                         }
                         placeholder="Pincode"
-                        className="bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-neutral-600 rounded-xl px-4 py-3 text-sm transition-colors"
+                        className="bg-neutral-900 border border-neutral-800/60 text-white focus:outline-none focus:border-neutral-600 rounded-md px-4 py-3 text-sm transition-colors"
                       />
                     </div>
                   </div>
-                  <div className="flex justify-end gap-3 mt-4">
-                    <button
-                      type="button"
+                  <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-neutral-800/60">
+                    <Button
+                      variant="secondary"
                       onClick={() => setIsModalOpen(false)}
-                      className="px-5 py-3 cursor-pointer rounded-full border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 text-sm font-light transition-colors"
                     >
                       Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="submit"
+                      variant="primary"
                       disabled={submitting}
-                      className="px-6 py-3 cursor-pointer rounded-full bg-white text-black hover:bg-neutral-200 disabled:bg-neutral-800 disabled:text-neutral-500 text-sm font-light transition-colors"
                     >
                       {submitting ? "Saving..." : "Save Client"}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               </div>
@@ -540,11 +533,10 @@ export default function Clients() {
           {/* Delete Confirmation Modal */}
           {isDeleteModalOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-              <div className="bg-neutral-950 border border-neutral-800 rounded-3xl w-full max-w-sm p-8 flex flex-col items-center text-center gap-6 shadow-2xl animate-in zoom-in-95 duration-200">
+              <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-sm p-6 md:p-8 flex flex-col items-center text-center gap-6 shadow-2xl animate-in zoom-in-95 duration-200">
                 {/* Warning Icon */}
-                <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/10 flex items-center justify-center text-red-500">
+                <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
                   <svg
-                    cursor-pointer
                     className="w-6 h-6"
                     fill="none"
                     stroke="currentColor"
@@ -560,7 +552,7 @@ export default function Clients() {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <h3 className="text-4xl font-light text-white">
+                  <h3 className="text-2xl font-light text-white">
                     Delete Client?
                   </h3>
                   <p className="text-sm text-neutral-400">
@@ -570,24 +562,24 @@ export default function Clients() {
                 </div>
 
                 <div className="flex w-full gap-3 mt-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
                     onClick={() => {
                       setIsDeleteModalOpen(false);
                       setClientToDelete(null);
                     }}
-                    className="flex-1 cursor-pointer px-5 py-3 rounded-full border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 text-sm font-light transition-colors"
+                    className="flex-1"
                   >
                     Cancel
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="dangerSolid"
                     onClick={handleDelete}
                     disabled={submitting}
-                    className="flex-1 cursor-pointer px-5 py-3 rounded-full bg-red-700 hover:bg-red-500 disabled:bg-neutral-900 disabled:text-neutral-500 text-white text-sm font-light transition-colors"
+                    className="flex-1"
                   >
                     {submitting ? "Deleting..." : "Delete"}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>

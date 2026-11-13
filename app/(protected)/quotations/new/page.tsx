@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-;
 import api from "@/lib/axios";
-import PillButton from "@/components/PillButton";
+import { Button, ButtonLink } from "@/components/Button";
 import { useAuth } from "@/context/AuthContext";
 import { formatCurrency, round2 } from "@/lib/utils/calculations";
 import type { AddressInput, DocumentLineItem } from "@/types";
@@ -90,9 +89,11 @@ export default function NewQuotation() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const editId = searchParams.get("edit");
+  const prefillClientId = searchParams.get("clientId");
   const isEditMode = !!editId;
 
   const [clients, setClients] = useState<ClientOption[]>([]);
+  const [clientId, setClientId] = useState("");
 
   useEffect(() => {
     const fetchClients = async () => {
@@ -135,16 +136,22 @@ export default function NewQuotation() {
         });
 
         setClients(mappedClients);
+        if (
+          !editId &&
+          prefillClientId &&
+          mappedClients.some((c) => c.id === prefillClientId)
+        ) {
+          setClientId((prev) => prev || prefillClientId);
+        }
       } catch (err) {
         console.error("Failed to fetch clients:", err);
       }
     };
     fetchClients();
-  }, []);
+  }, [editId, prefillClientId]);
 
   const [orgDefaultTax, setOrgDefaultTax] = useState(0);
   const [items, setItems] = useState<LineItem[]>([emptyItem(0)]);
-  const [clientId, setClientId] = useState("");
   const [saveClient, setSaveClient] = useState(false);
   const [quotationNumber, setQuotationNumber] = useState("Auto-generated");
   const [discountPercentage, setDiscountPercentage] = useState<number>(0);
@@ -386,17 +393,17 @@ export default function NewQuotation() {
 
   return (
     <div className="min-h-screen bg-black text-white font-lexend font-light">
-      <div className="sticky top-0 z-10 px-4 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-black">
+      <div className="sticky top-0 z-10 px-4 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-black border-b border-neutral-800/60">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => router.push("/quotations")}
-            className="text-neutral-400 cursor-pointer aspect-square w-10 rounded-full border border-neutral-400 hover:bg-neutral-200 hover:border-white hover:text-black transition-all duration-500 ease-in-out flex items-center justify-center"
+          <ButtonLink
+            href="/quotations"
+            variant="secondary"
+            size="icon"
+            aria-label="Back to Quotations"
           >
             <svg
-              className="rotate-180"
+              className="rotate-180 w-4 h-4"
               xmlns="http://www.w3.org/2000/svg"
-              width="1.8em"
-              height="1.8em"
               viewBox="0 0 24 24"
             >
               <path d="M0 0h24v24H0z" fill="none" />
@@ -405,39 +412,40 @@ export default function NewQuotation() {
                 stroke="currentColor"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeWidth="1"
+                strokeWidth="1.5"
                 d="M19 12H5m14 0l-4 4m4-4l-4-4"
               />
             </svg>
-          </button>
+          </ButtonLink>
           <div>
             <div className="flex flex-col">
-              <h1 className="text-4xl font-light -tracking-[4%] ">
-                New Quotation
+              <h1 className="text-4xl font-light -tracking-[4%]">
+                {isEditMode ? "Edit Quotation" : "New Quotation"}
               </h1>
-              <p className="text-neutral-400 text-base ">
-                Create a New Quotation
+              <p className="text-neutral-400 text-base">
+                {isEditMode
+                  ? "Update your quotation details"
+                  : "Create a New Quotation"}
               </p>
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2 sm:ml-auto w-full sm:w-auto">
-          <PillButton
-            className="w-fit h-fit"
-            onClickFunction={() => handleSubmit("DRAFT")}
-            arrow={true}
-            title={isEditMode ? "Update Draft" : "Save Draft"}
+          <Button
+            variant="secondary"
+            onClick={() => handleSubmit("DRAFT")}
             disabled={submitting}
-          />
-          <PillButton
-            className="w-fit h-fit"
-            onClickFunction={() => handleSubmit("SENT")}
-            arrow={true}
-            title={isEditMode ? "Update Quotation" : "Send Quotation"}
+          >
+            {isEditMode ? "Update Draft" : "Save Draft"}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => handleSubmit("SENT")}
             disabled={submitting}
-            varient=""
-          />
+          >
+            {isEditMode ? "Update Quotation" : "Send Quotation"}
+          </Button>
         </div>
       </div>
 
@@ -750,12 +758,12 @@ export default function NewQuotation() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-neutral-800">
+              <tbody className="divide-y divide-neutral-800/60">
                 {items.map((item) => (
                   <tr key={item.id}>
                     <td className="py-2 pr-2">
                       <input
-                        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
+                        className="w-full bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
                         value={item.description}
                         onChange={(e) =>
                           updateItem(item.id, "description", e.target.value)
@@ -766,7 +774,7 @@ export default function NewQuotation() {
                     <td className="py-2 pr-2">
                       <input
                         type="number"
-                        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
+                        className="w-full bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
                         value={item.quantity}
                         onChange={(e) =>
                           updateItem(
@@ -780,7 +788,7 @@ export default function NewQuotation() {
                     <td className="py-2 pr-2">
                       <input
                         type="number"
-                        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
+                        className="w-full bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
                         value={item.unitPrice}
                         onChange={(e) =>
                           updateItem(
@@ -794,7 +802,7 @@ export default function NewQuotation() {
                     <td className="py-2 pr-2">
                       <input
                         type="number"
-                        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
+                        className="w-full bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
                         value={item.taxPercent}
                         onChange={(e) =>
                           updateItem(
@@ -814,12 +822,15 @@ export default function NewQuotation() {
                       ).toLocaleString("en-IN")}
                     </td>
                     <td className="py-2">
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={() => removeItem(item.id)}
-                        className="text-neutral-600 hover:text-red-400 transition-colors text-sm"
+                        aria-label="Remove item"
+                        className="hover:text-red-400"
                       >
                         ✕
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -828,13 +839,14 @@ export default function NewQuotation() {
             </div>
 
             <button
+              type="button"
               onClick={addItem}
-              className="mt-3 w-full border border-dashed border-neutral-700 rounded-lg py-2 text-sm text-neutral-500 hover:text-white hover:border-neutral-500 transition-all"
+              className="mt-3 w-full border border-dashed border-neutral-800/60 rounded-md py-2.5 text-sm text-neutral-400 hover:text-white hover:border-neutral-600 transition-colors cursor-pointer"
             >
               + Add line item
             </button>
 
-            <div className="mt-4 flex flex-col gap-2 border-t border-neutral-800 pt-4">
+            <div className="mt-4 flex flex-col gap-2 border-t border-neutral-800/60 pt-4">
               <TotalRow
                 label="Subtotal"
                 value={formatCurrency(subtotal, currency)}
@@ -846,7 +858,7 @@ export default function NewQuotation() {
                   type="number"
                   min={0}
                   max={100}
-                  className="w-20 bg-neutral-900 border border-neutral-800 rounded-lg px-2 py-1 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
+                  className="w-20 bg-neutral-900 border border-neutral-800/60 rounded-md px-2 py-1 text-sm text-white text-right focus:outline-none focus:border-neutral-600"
                   value={discountPercentage}
                   onChange={(e) =>
                     setDiscountPercentage(
@@ -865,7 +877,7 @@ export default function NewQuotation() {
                     id="discountRemark"
                     type="text"
                     placeholder="e.g. Special estimate, 10% pilot partner"
-                    className="w-full sm:w-64 bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-1 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
+                    className="w-full sm:w-64 bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-1 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
                     value={discountRemark}
                     onChange={(e) => setDiscountRemark(e.target.value)}
                   />
@@ -916,7 +928,7 @@ export default function NewQuotation() {
               <input
                 placeholder={quotationNumber}
                 disabled
-                className={`bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full `}
+                className="bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-neutral-500 placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full"
               />
             </MetaField>
             <MetaField label="Issue date">
@@ -960,7 +972,7 @@ export default function NewQuotation() {
                   ₹{taxTotal.toLocaleString("en-IN")}
                 </span>
               </div>
-              <div className="flex justify-between font-medium text-white border-t border-neutral-800 pt-2 mt-1">
+              <div className="flex justify-between font-medium text-white border-t border-neutral-800/60 pt-2 mt-1">
                 <span>Total</span>
                 <span className="tabular-nums">
                   ₹{total.toLocaleString("en-IN")}
@@ -969,21 +981,22 @@ export default function NewQuotation() {
             </div>
 
             <div className="flex flex-col gap-2 mt-2">
-              <PillButton
-                className="w-full h-fit"
-                onClickFunction={() => handleSubmit("DRAFT")}
-                arrow={true}
-                title={isEditMode ? "Update Draft" : "Save Draft"}
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => handleSubmit("DRAFT")}
                 disabled={submitting}
-              />
-              <PillButton
-                className="w-full h-fit"
-                onClickFunction={() => handleSubmit("SENT")}
-                arrow={true}
-                title={isEditMode ? "Update Quotation" : "Send Quotation"}
+              >
+                {isEditMode ? "Update Draft" : "Save Draft"}
+              </Button>
+              <Button
+                variant="primary"
+                className="w-full"
+                onClick={() => handleSubmit("SENT")}
                 disabled={submitting}
-                varient=""
-              />
+              >
+                {isEditMode ? "Update Quotation" : "Send Quotation"}
+              </Button>
             </div>
           </Panel>
         </div>
@@ -1002,7 +1015,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-neutral-950 border border-neutral-800 rounded-2xl overflow-hidden">
+    <div className="bg-neutral-950 border border-neutral-800/60 rounded-md overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-800/60">
         <h3 className="text-base font-light">{title}</h3>
         {hint && <span className="text-base text-neutral-500">{hint}</span>}
@@ -1020,7 +1033,7 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-neutral-950 border border-neutral-800 rounded-2xl overflow-hidden">
+    <div className="bg-neutral-950 border border-neutral-800/60 rounded-md overflow-hidden">
       <div className="px-4 py-3 border-b border-neutral-800/60">
         <h4 className="text-base font-light">{title}</h4>
       </div>
@@ -1067,7 +1080,7 @@ function Input({
 }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full ${className}`}
+      className={`bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full ${className}`}
       {...props}
     />
   );
@@ -1080,7 +1093,7 @@ function Textarea({
   return (
     <textarea
       rows={3}
-      className={`bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full resize-none ${className}`}
+      className={`bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 w-full resize-none ${className}`}
       {...props}
     />
   );
@@ -1099,7 +1112,7 @@ function Select({
     <select
       value={value}
       onChange={(e) => onChange?.(e.target.value)}
-      className="bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-neutral-600 w-full cursor-pointer"
+      className="bg-neutral-900 border border-neutral-800/60 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-neutral-600 w-full cursor-pointer"
     >
       {children}
     </select>
@@ -1119,7 +1132,7 @@ function TotalRow({
 }) {
   return (
     <div
-      className={`flex justify-between text-sm ${bold ? "font-semibold text-white border-t border-neutral-800 pt-2 mt-1" : "text-neutral-400"}`}
+      className={`flex justify-between text-sm ${bold ? "font-semibold text-white border-t border-neutral-800/60 pt-2 mt-1" : "text-neutral-400"}`}
     >
       <span>{label}</span>
       <span className={`${className} tabular-nums`}>{value}</span>

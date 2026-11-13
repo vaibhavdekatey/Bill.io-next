@@ -102,6 +102,8 @@ model Organization {
   bankDetails         Json?
   invoicePrefix       String               @default("INV")
   quotationPrefix     String               @default("QUO")
+  nextInvoiceSeq      Int                  @default(1)
+  nextQuotationSeq    Int                  @default(1)
   createdAt           DateTime             @default(now())
   Client              Client[]
   Invoice             Invoice[]

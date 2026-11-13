@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import api from "@/lib/axios";
 import Link from "next/link";
+import { Button } from "@/components/Button";
 import { TimelineSkeleton } from "@/components/Skeleton";
+import StatusPill from "@/components/StatusPill";
 
 type TimelineActivity = {
   id: string;
@@ -93,17 +95,17 @@ export default function TimelinePage() {
 
         {/* Stats Row */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-neutral-950 border border-neutral-800/60 flex flex-col gap-1">
+          <div className="p-5 rounded-md bg-neutral-950 border border-neutral-800/60 flex flex-col gap-1">
             <span className="text-[10px] uppercase tracking-wider text-neutral-500">Upcoming Bills</span>
             <span className="text-2xl font-light text-white">{dueSoonCount} Due Soon</span>
           </div>
-          <div className="p-5 rounded-2xl bg-neutral-950 border border-neutral-800/60 flex flex-col gap-1">
+          <div className="p-5 rounded-md bg-neutral-950 border border-neutral-800/60 flex flex-col gap-1">
             <span className="text-[10px] uppercase tracking-wider text-neutral-500">Attention Needed</span>
             <span className={`text-2xl font-light ${overdueCount > 0 ? "text-red-400" : "text-neutral-400"}`}>
               {overdueCount} Overdue
             </span>
           </div>
-          <div className="p-5 rounded-2xl bg-neutral-950 border border-neutral-800/60 flex flex-col gap-1">
+          <div className="p-5 rounded-md bg-neutral-950 border border-neutral-800/60 flex flex-col gap-1">
             <span className="text-[10px] uppercase tracking-wider text-neutral-500">Active Workflows</span>
             <span className="text-2xl font-light text-white">{projects.length} Active Projects</span>
           </div>
@@ -112,17 +114,15 @@ export default function TimelinePage() {
         {/* Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {TIMELINE_FILTERS.map((tab) => (
-            <button
+            <Button
               key={tab.key}
+              variant={activeFilter === tab.key ? "primary" : "secondary"}
+              size="sm"
               onClick={() => setActiveFilter(tab.key)}
-              className={`px-4 py-2 rounded-full text-xs font-light transition-colors whitespace-nowrap cursor-pointer ${
-                activeFilter === tab.key
-                  ? "bg-white text-black"
-                  : "bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white"
-              }`}
+              className="whitespace-nowrap"
             >
               {tab.label}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -142,7 +142,7 @@ export default function TimelinePage() {
                   <Link
                     href={`/projects/${proj.id}`}
                     key={proj.id}
-                    className="p-6 rounded-3xl bg-neutral-950 border border-neutral-800/70 hover:border-neutral-700 transition-all flex flex-col justify-between gap-4 group"
+                    className="p-6 rounded-md bg-neutral-950 border border-neutral-800/60 hover:border-neutral-700 transition-all flex flex-col justify-between gap-4 group"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-col">
@@ -153,12 +153,10 @@ export default function TimelinePage() {
                           {proj.Client?.name || proj.Client?.companyName || "Internal Project"}
                         </span>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                        {proj.status}
-                      </span>
+                      <StatusPill status={proj.status} />
                     </div>
 
-                    <div className="flex items-center gap-4 text-xs text-neutral-500 border-t border-neutral-900 pt-3">
+                    <div className="flex items-center gap-4 text-xs text-neutral-500 border-t border-neutral-800/60 pt-3">
                       <span>{proj._count.ProjectItem} deliverables</span>
                       <span>•</span>
                       <span>{proj._count.Invoice} invoices generated</span>
@@ -168,7 +166,7 @@ export default function TimelinePage() {
               )}
             </div>
           ) : filteredActivities.length === 0 ? (
-            <div className="text-neutral-500 text-sm py-12 text-center font-light border border-neutral-800/40 rounded-3xl p-8">
+            <div className="text-neutral-500 text-sm py-12 text-center font-light border border-neutral-800/60 rounded-md p-8">
               No milestones scheduled in this category
             </div>
           ) : (
@@ -176,19 +174,16 @@ export default function TimelinePage() {
             <div className="relative flex flex-col gap-3">
               {filteredActivities.map((act) => {
                 const dateObj = formatDate(act.date);
-                const isOverdue = act.badge === "Overdue";
-                const isPaid = act.badge === "Paid";
-                const isDueSoon = act.badge === "Due Soon";
 
                 return (
                   <Link
                     href={act.link}
                     key={act.id}
-                    className="p-5 rounded-2xl bg-neutral-950 border border-neutral-800/60 hover:border-neutral-700 transition-all flex items-center justify-between gap-4 group"
+                    className="p-5 rounded-md bg-neutral-950 border border-neutral-800/60 hover:border-neutral-700 transition-all flex items-center justify-between gap-4 group"
                   >
                     {/* Left: Date badge + Details */}
                     <div className="flex items-center gap-5">
-                      <div className="flex flex-col items-center justify-center w-12 h-12 rounded-xl bg-neutral-900 border border-neutral-800 shrink-0">
+                      <div className="flex flex-col items-center justify-center w-12 h-12 rounded-md bg-neutral-900 border border-neutral-800/60 shrink-0">
                         <span className="text-sm font-semibold text-white leading-none">
                           {dateObj.day}
                         </span>
@@ -202,19 +197,7 @@ export default function TimelinePage() {
                           <h4 className="text-sm text-white font-light group-hover:text-neutral-200">
                             {act.title}
                           </h4>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
-                              isOverdue
-                                ? "bg-red-500/10 text-red-300 border-red-500/30"
-                                : isPaid
-                                ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                                : isDueSoon
-                                ? "bg-blue-500/10 text-blue-300 border-blue-500/30"
-                                : "bg-neutral-800 text-neutral-300 border-neutral-700"
-                            }`}
-                          >
-                            {act.badge}
-                          </span>
+                          <StatusPill status={act.badge} />
                         </div>
                         <span className="text-xs text-neutral-500 mt-0.5">{act.description}</span>
                       </div>

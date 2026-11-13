@@ -4,12 +4,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 import {
+  allocateNextNumber,
   calculateTotals,
-  generateNextNumber,
   generateShareToken,
   getOrganizationIdForUser,
   mapLineItemsForCreate,
   normalize,
+  previewNextNumber,
   resolveClient,
 } from "@/lib/utils/helperFunctions";
 
@@ -36,15 +37,7 @@ export const GET = withAuth(async (req, user) => {
     const action = url.searchParams.get("action");
 
     if (action === "generate") {
-      const org = await prisma.organization.findUnique({
-        where: { id: organizationId },
-        select: { invoicePrefix: true },
-      });
-      const getINVNumber = await generateNextNumber(
-        organizationId,
-        "INV",
-        org?.invoicePrefix || "INV"
-      );
+      const getINVNumber = await previewNextNumber(organizationId, "INV");
       return NextResponse.json(
         {
           statusCode: 200,
@@ -125,7 +118,7 @@ export const GET = withAuth(async (req, user) => {
 
       // Total billed (PAID invoices for this org)
       prisma.invoice.aggregate({
-        where: { organizationId, status: "SENT" },
+        where: { organizationId, status: "PAID" },
         _sum: { total: true },
       }),
 
@@ -247,12 +240,6 @@ export const POST = withAuth(async (req, user) => {
       where: { id: userId },
     });
 
-    const invNum = await generateNextNumber(
-      organizationId,
-      "INV",
-      organization.invoicePrefix || "INV"
-    );
-
     const body = await req.json();
 
     const client = await resolveClient(organizationId, body);
@@ -291,47 +278,56 @@ export const POST = withAuth(async (req, user) => {
 
     const { subtotal, taxTotal, total } = calculateTotals(body.items, discount);
 
-    const invoice = await prisma.invoice.create({
-      data: {
+    const invoice = await prisma.$transaction(async (tx) => {
+      const invNum = await allocateNextNumber(
+        tx,
         organizationId,
-        clientId: client?.id ?? null,
-        projectId: validProjectId,
-        number: invNum,
-        shareToken: generateShareToken(),
-        status: body.status ?? "DRAFT",
-        currency: body.currency ?? organization.defaultCurrency ?? "INR",
-        issueDate: body.issueDate ? new Date(body.issueDate) : new Date(),
-        dueDate: body.dueDate ? new Date(body.dueDate) : null,
-        subtotal,
-        taxTotal,
-        total,
-        issuerName: currentUser?.name || organization.name,
-        issuerCompany: organization.name,
-        issuerAddress: organization.address || "",
-        issuerEmail: organization.email || currentUser?.email || null,
-        issuerPhone: organization.phone || currentUser?.phoneNumber || null,
-        issuerWebsite: organization.website || null,
-        issuerBankDetails:
-          (organization.bankDetails as Prisma.InputJsonValue | null) ?? undefined,
-        clientName,
-        discount: discount || 0,
-        discountRemark,
-        clientCompany,
-        clientAddress,
-        clientEmail,
-        clientPhone,
-        notes: body.notes || null,
-        terms: body.terms || null,
-        updatedAt: new Date(),
-        InvoiceItem: {
-          create: mapLineItemsForCreate(body.items),
+        "INV",
+        organization.invoicePrefix || "INV"
+      );
+
+      return tx.invoice.create({
+        data: {
+          organizationId,
+          clientId: client?.id ?? null,
+          projectId: validProjectId,
+          number: invNum,
+          shareToken: generateShareToken(),
+          status: body.status ?? "DRAFT",
+          currency: body.currency ?? organization.defaultCurrency ?? "INR",
+          issueDate: body.issueDate ? new Date(body.issueDate) : new Date(),
+          dueDate: body.dueDate ? new Date(body.dueDate) : null,
+          subtotal,
+          taxTotal,
+          total,
+          issuerName: currentUser?.name || organization.name,
+          issuerCompany: organization.name,
+          issuerAddress: organization.address || "",
+          issuerEmail: organization.email || currentUser?.email || null,
+          issuerPhone: organization.phone || currentUser?.phoneNumber || null,
+          issuerWebsite: organization.website || null,
+          issuerBankDetails:
+            (organization.bankDetails as Prisma.InputJsonValue | null) ?? undefined,
+          clientName,
+          discount: discount || 0,
+          discountRemark,
+          clientCompany,
+          clientAddress,
+          clientEmail,
+          clientPhone,
+          notes: body.notes || null,
+          terms: body.terms || null,
+          updatedAt: new Date(),
+          InvoiceItem: {
+            create: mapLineItemsForCreate(body.items),
+          },
         },
-      },
-      include: {
-        Client: true,
-        InvoiceItem: true,
-        Project: true,
-      },
+        include: {
+          Client: true,
+          InvoiceItem: true,
+          Project: true,
+        },
+      });
     });
     return NextResponse.json(
       {

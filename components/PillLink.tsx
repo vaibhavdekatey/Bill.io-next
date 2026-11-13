@@ -1,7 +1,7 @@
 import Link from "next/link";
-;
+import { buttonClasses } from "./Button";
 
-type pillProps = {
+type PillProps = {
   href: string;
   hrefTitle: string;
   arrow?: boolean;
@@ -15,22 +15,23 @@ const PillLink = ({
   hrefTitle,
   arrow = true,
   plus = false,
-  className,
+  className = "",
   varient = "",
-}: pillProps) => {
+}: PillProps) => {
   return (
-    <Link href={href}
-      className={
-        varient === "main"
-          ? `bg-neutral-950 text-sm ${className} p-2 px-3.5 border border-neutral-800 hover:border-neutral-400 rounded-full hover:bg-white/80 hover:text-black flex flex-row items-center justify-center cursor-pointer gap-2 hover:transition-all hover:duration-500 transition-all ease-in-out duration-500 `
-          : `bg-neutral-50 text-sm  text-black ${className} p-2 px-3.5 border border-neutral-50 hover:border-neutral-800 rounded-full hover:bg-neutral-900 hover:text-white flex flex-row items-center justify-center cursor-pointer gap-2 hover:transition-all hover:duration-500 transition-all ease-in-out duration-500 `
-      }
+    <Link
+      href={href}
+      className={buttonClasses({
+        variant: varient === "main" ? "secondary" : "primary",
+        size: "md",
+        className,
+      })}
     >
       {plus && (
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          width="1em"
-          height="1em"
+          width="0.95em"
+          height="0.95em"
           viewBox="0 0 24 24"
         >
           <path d="M0 0h24v24H0z" fill="none" />
@@ -44,8 +45,8 @@ const PillLink = ({
       {arrow && (
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          width="1.4em"
-          height="1.4em"
+          width="1.2em"
+          height="1.2em"
           viewBox="0 0 24 24"
         >
           <path d="M0 0h24v24H0z" fill="none" />

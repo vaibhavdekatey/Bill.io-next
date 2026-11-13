@@ -55,7 +55,7 @@ const Register = () => {
       <div className="bg-black min-h-screen w-full flex flex-col items-center justify-center text-white font-lexend p-4 sm:p-6 lg:px-[12em] relative overflow-y-auto">
         <div className="absolute inset-4 bg-gradient-to-r from-blue-500/20 to-purple-600/20 rounded-full blur-3xl opacity-40 group-hover:opacity-100 transition duration-1000 my-36 mx-[30vw]" />
 
-        <div className="border border-neutral-800 bg-neutral-900/20 rounded-3xl sm:rounded-4xl p-6 sm:p-12 sm:px-14 flex flex-col items-start w-full max-w-[48em] z-10 my-8">
+        <div className="border border-neutral-800 bg-neutral-900/20 rounded-2xl p-6 sm:p-12 sm:px-14 flex flex-col items-start w-full max-w-[48em] z-10 my-8">
           <div className="w-32 sm:w-40 h-fit mb-10 sm:mb-14">
             <img
               className="w-full h-full"
@@ -94,26 +94,26 @@ const Register = () => {
             className="flex flex-col gap-y-4 w-full"
           >
             <input
-              className="bg-neutral-800 p-4 rounded-lg"
+              className="bg-neutral-800 p-4 rounded-xl"
               placeholder="Your Fullname"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
             <input
-              className="bg-neutral-800 p-4 rounded-lg"
+              className="bg-neutral-800 p-4 rounded-xl"
               placeholder="Your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
             <input
-              className="bg-neutral-800 p-4 rounded-lg"
+              className="bg-neutral-800 p-4 rounded-xl"
               placeholder="Your phone number (optional)"
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
             />
             <div className="relative w-full">
               <input
-                className="bg-neutral-800 p-4 rounded-lg w-full"
+                className="bg-neutral-800 p-4 rounded-xl w-full"
                 placeholder="Set a strong password"
                 value={password}
                 type={showPassword ? "text" : "password"}
@@ -164,7 +164,7 @@ const Register = () => {
             </div>
             <div className="relative w-full">
               <input
-                className="bg-neutral-800 p-4 rounded-lg w-full"
+                className="bg-neutral-800 p-4 rounded-xl w-full"
                 placeholder="Confirm password"
                 value={confPassword}
                 type={showPassword ? "text" : "password"}
@@ -216,7 +216,7 @@ const Register = () => {
             <button
               type="submit"
               disabled={loading}
-              className="bg-white/90 border border-white/30 hover:bg-neutral-800 text-black hover:text-white tracking-wider duration-700 transition-all rounded-lg px-8 py-3 inline-block w-full text-lg text-center cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+              className="bg-white/90 border border-white/30 hover:bg-neutral-800 text-black hover:text-white tracking-wider duration-700 transition-all rounded-xl px-8 py-3 inline-block w-full text-lg text-center cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">

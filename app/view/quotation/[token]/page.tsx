@@ -5,8 +5,9 @@ import axios from "axios";
 import { pdf } from "@react-pdf/renderer";
 import BillPDF, { PDFDocumentData } from "@/components/BillPDF";
 import { formatCurrency } from "@/lib/utils/calculations";
-import { Download, Printer, CheckCircle, Clock, AlertCircle, Building, Copy, Check, FileText } from "lucide-react";
+import { Download, Printer, AlertCircle, Building, Copy, Check, FileText } from "lucide-react";
 import { DocumentSkeleton } from "@/components/Skeleton";
+import StatusPill from "@/components/StatusPill";
 import type { QuotationDetail } from "@/types";
 
 export default function PublicQuotationPage({
@@ -138,7 +139,7 @@ export default function PublicQuotationPage({
   if (error || !quotation) {
     return (
       <div className="min-h-screen bg-black text-white flex items-center justify-center p-4 font-lexend">
-        <div className="max-w-md w-full bg-neutral-950 border border-neutral-800 rounded-3xl p-8 text-center flex flex-col items-center gap-4">
+        <div className="max-w-md w-full bg-neutral-950 border border-neutral-800 rounded-2xl p-8 text-center flex flex-col items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
             <AlertCircle className="w-6 h-6" />
           </div>
@@ -183,7 +184,7 @@ export default function PublicQuotationPage({
         </div>
 
         {/* Quotation Main Sheet */}
-        <div className="bg-neutral-950 border border-neutral-800/80 rounded-3xl p-6 sm:p-12 shadow-2xl flex flex-col gap-10">
+        <div className="bg-neutral-950 border border-neutral-800/80 rounded-2xl p-6 sm:p-12 shadow-2xl flex flex-col gap-10">
           {/* Header & Status */}
           <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
             <div className="flex flex-col gap-3">
@@ -191,7 +192,7 @@ export default function PublicQuotationPage({
                 <img
                   src={quotation.Organization.logoUrl}
                   alt={quotation.issuerCompany}
-                  className="h-12 w-auto max-w-[180px] object-contain rounded-md"
+                  className="h-12 w-auto max-w-[180px] object-contain rounded-xl"
                 />
               ) : (
                 <h2 className="text-2xl font-normal text-white">
@@ -213,17 +214,11 @@ export default function PublicQuotationPage({
               <span className="text-2xl font-light text-white">{quotation.number}</span>
               <div className="mt-1">
                 {quotation.status === "ACCEPTED" ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    <CheckCircle className="w-3.5 h-3.5" /> Accepted
-                  </span>
+                  <StatusPill status="ACCEPTED" />
                 ) : isExpired ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20">
-                    <AlertCircle className="w-3.5 h-3.5" /> Expired
-                  </span>
+                  <StatusPill status="EXPIRED" />
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                    <Clock className="w-3.5 h-3.5" /> {quotation.status}
-                  </span>
+                  <StatusPill status={quotation.status} />
                 )}
               </div>
             </div>

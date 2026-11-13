@@ -34,6 +34,24 @@ export const POST = withAuth(async (req, user) => {
       );
     }
 
+    const currentUser = await prisma.user.findUnique({
+      where: { id: user.userId },
+      select: { email: true },
+    });
+
+    if (
+      !currentUser?.email ||
+      currentUser.email.trim().toLowerCase() !== invite.email.trim().toLowerCase()
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "This invitation was sent to a different email address",
+        },
+        { status: 403 }
+      );
+    }
+
     // Check if the user is already a member of this organization
     const existingMember = await prisma.organizationMember.findFirst({
       where: { userId: user.userId, organizationId: invite.organizationId },
@@ -51,18 +69,39 @@ export const POST = withAuth(async (req, user) => {
       );
     }
 
-    // Add user as OrganizationMember
-    const newMember = await prisma.organizationMember.create({
-      data: {
+    const otherMembership = await prisma.organizationMember.findFirst({
+      where: {
         userId: user.userId,
-        organizationId: invite.organizationId,
-        role: invite.role,
-        title: invite.title,
+        organizationId: { not: invite.organizationId },
       },
+      select: { id: true },
     });
 
-    // Delete used invite
-    await prisma.organizationInvite.delete({ where: { token } });
+    if (otherMembership) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "You already belong to an organization. Leave your current organization before joining another.",
+        },
+        { status: 409 }
+      );
+    }
+
+    // Add user as OrganizationMember and consume invite atomically
+    const newMember = await prisma.$transaction(async (tx) => {
+      const member = await tx.organizationMember.create({
+        data: {
+          userId: user.userId,
+          organizationId: invite.organizationId,
+          role: invite.role,
+          title: invite.title,
+        },
+      });
+
+      await tx.organizationInvite.delete({ where: { token } });
+      return member;
+    });
 
     return NextResponse.json(
       {

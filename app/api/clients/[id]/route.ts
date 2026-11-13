@@ -19,9 +19,18 @@ export const GET = withAuth<{ id: string }>(async (_req, user, context) => {
       organizationId,
     },
     include: {
-      Project: true,
-      Invoice: true,
-      Quotation: true,
+      Organization: {
+        select: { defaultCurrency: true },
+      },
+      Project: {
+        orderBy: { createdAt: "desc" },
+      },
+      Invoice: {
+        orderBy: { issueDate: "desc" },
+      },
+      Quotation: {
+        orderBy: { createdAt: "desc" },
+      },
     },
   });
 
@@ -29,7 +38,20 @@ export const GET = withAuth<{ id: string }>(async (_req, user, context) => {
     return NextResponse.json({ message: "Client not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ statusCode: 200, data: client, message: "Client fetched successfully", success: true }, { status: 200 });
+  const { Organization, ...clientData } = client;
+
+  return NextResponse.json(
+    {
+      statusCode: 200,
+      data: {
+        ...clientData,
+        defaultCurrency: Organization?.defaultCurrency || "INR",
+      },
+      message: "Client fetched successfully",
+      success: true,
+    },
+    { status: 200 },
+  );
 });
 
 export const PUT = withAuth<{ id: string }>(async (req, user, context) => {

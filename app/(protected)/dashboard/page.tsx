@@ -4,10 +4,20 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import api from "@/lib/axios";
 import Card from "@/components/Card";
-import { RecentClientsSkeleton } from "@/components/Skeleton";
+import { Button } from "@/components/Button";
+import PillLink from "@/components/PillLink";
+import StatusPill from "@/components/StatusPill";
+import { formatCurrency } from "@/lib/utils/calculations";
 import InvoiceLogo from "@/assets/icons/invoice.svg";
 import PersonLogo from "@/assets/icons/person.svg";
 import FolderLogo from "@/assets/icons/folder.svg";
+import {
+  AlertCircle,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  RefreshCw,
+} from "lucide-react";
 
 const quickAccess = [
   {
@@ -19,7 +29,7 @@ const quickAccess = [
   {
     icon: InvoiceLogo,
     heading: "New Quotation",
-    description: "Prepare a client estimate in couple of steps.",
+    description: "Prepare a client estimate in a couple of steps.",
     href: "/quotations/new",
   },
   {
@@ -31,7 +41,7 @@ const quickAccess = [
   {
     icon: FolderLogo,
     heading: "View Projects",
-    description: "Your workspace for active work",
+    description: "Your workspace for active work.",
     href: "/projects",
   },
 ];
@@ -41,73 +51,326 @@ interface RecentClient {
   name: string;
   email?: string | null;
   companyName?: string | null;
+  invoiceCount: number;
+  projectCount: number;
+}
+
+interface RecentInvoice {
+  id: string;
+  number: string;
+  status: "DRAFT" | "SENT" | "PAID" | "CANCELLED";
+  isOverdue: boolean;
+  currency: string;
+  total: number;
+  issueDate: string;
+  dueDate: string | null;
+  clientName: string;
+  clientCompany: string | null;
+}
+
+interface AttentionItem {
+  id: string;
+  kind: "OVERDUE_INVOICE" | "EXPIRING_QUOTATION";
+  title: string;
+  subtitle: string;
+  amount: number;
+  currency: string;
+  date: string;
+  href: string;
 }
 
 interface DashboardStats {
+  organization: {
+    name: string;
+    defaultCurrency: string;
+    logoUrl: string | null;
+  };
   clients: number;
   invoices: number;
   quotations: number;
   projects: number;
+  totalProjects: number;
+  breakdowns?: {
+    invoices: { paid: number; sent: number; draft: number; cancelled: number };
+    quotations: {
+      accepted: number;
+      sent: number;
+      draft: number;
+      rejected: number;
+    };
+    projects: {
+      active: number;
+      onHold: number;
+      completed: number;
+      cancelled: number;
+    };
+  };
+  financials: {
+    currency: string;
+    totalCollected: number;
+    outstanding: number;
+    overdueAmount: number;
+    overdueCount: number;
+    openQuotationsTotal: number;
+    openQuotationsCount: number;
+  };
+  recentInvoices: RecentInvoice[];
+  attentionItems: AttentionItem[];
   recentClients: RecentClient[];
 }
 
-const Dashboard = () => {
-  const [stats, setStats] = useState<DashboardStats>({
-    clients: 0,
-    invoices: 0,
-    quotations: 0,
-    projects: 0,
-    recentClients: [],
+const INITIAL_STATS: DashboardStats = {
+  organization: {
+    name: "Your Studio",
+    defaultCurrency: "INR",
+    logoUrl: null,
+  },
+  clients: 0,
+  invoices: 0,
+  quotations: 0,
+  projects: 0,
+  totalProjects: 0,
+  breakdowns: {
+    invoices: { paid: 0, sent: 0, draft: 0, cancelled: 0 },
+    quotations: { accepted: 0, sent: 0, draft: 0, rejected: 0 },
+    projects: { active: 0, onHold: 0, completed: 0, cancelled: 0 },
+  },
+  financials: {
+    currency: "INR",
+    totalCollected: 0,
+    outstanding: 0,
+    overdueAmount: 0,
+    overdueCount: 0,
+    openQuotationsTotal: 0,
+    openQuotationsCount: 0,
+  },
+  recentInvoices: [],
+  attentionItems: [],
+  recentClients: [],
+};
+
+const formatShortDate = (dateStr: string) =>
+  new Date(dateStr).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
   });
+
+const getInitials = (name: string) => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
+const Dashboard = () => {
+  const [stats, setStats] = useState<DashboardStats>(INITIAL_STATS);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let active = true;
+
     const fetchStats = async () => {
       try {
         const response = await api.get("/dashboard");
-        if (response.data.success) {
+        if (!active) return;
+        if (response.data?.success) {
           setStats(response.data.data);
+          setError(null);
+        } else {
+          setError("Could not load dashboard metrics.");
         }
-      } catch (error) {
-        console.error("Failed to fetch dashboard stats", error);
+      } catch (err) {
+        if (!active) return;
+        console.error("Failed to fetch dashboard stats", err);
+        setError("Failed to fetch dashboard stats. Please try again.");
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     };
+
     fetchStats();
-  }, []);
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  const handleRetry = () => {
+    setError(null);
+    setLoading(true);
+    setReloadKey((prev) => prev + 1);
+  };
+
+  const currency =
+    stats.financials.currency || stats.organization.defaultCurrency || "INR";
 
   return (
-    <div className="bg-black text-white font-lexend font-light min-h-screen relative overflow-x-clip ">
-      {/* <Sidebar /> */}
-      <main className=" w-full overflow-x-clip  py-8 px-4 md:px-12 ">
-        <div className="flex flex-col w-full h-full">
-          <div className="flex flex-row items-start w-full justify-between ">
+    <div className="bg-black text-white font-lexend font-light min-h-screen relative overflow-x-clip">
+      <main className="w-full overflow-x-clip py-8 px-4 md:px-12">
+        <div className="flex flex-col w-full h-full gap-8">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center w-full justify-between gap-4">
             <div className="flex flex-col">
-              <h1 className="text-4xl font-light -tracking-[4%] ">Dashboard</h1>
-              <p className="text-neutral-400 text-base ">
-                Your studio at glance
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="text-4xl font-light -tracking-[4%]">
+                  Dashboard
+                </h1>
+                {!loading && stats.financials.overdueCount > 0 && (
+                  <Link
+                    href="/timeline"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-500/50 text-red-100 hover:bg-red-500/60 transition-colors"
+                  >
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    {stats.financials.overdueCount} overdue{" "}
+                    {stats.financials.overdueCount === 1
+                      ? "invoice"
+                      : "invoices"}
+                  </Link>
+                )}
+              </div>
+              <p className="text-neutral-400 text-base mt-1">
+                {loading
+                  ? "Your studio at a glance"
+                  : `${stats.organization.name} · Your studio at a glance`}
               </p>
             </div>
-            {/* <button className="border-white/30 border hover:border-white/50 bg-neutral-800/10 hover:bg-neutral-600 rounded-full p-3 duration-300 ease-in-out transition-all">
-              <BellIco className="w-5 h-5" />
-            </button> */}
+            <div className="flex items-center gap-3">
+              <PillLink
+                href="/timeline"
+                hrefTitle="Timeline"
+                arrow={true}
+                varient="main"
+              />
+              <PillLink
+                href="/invoices/new"
+                hrefTitle="New Invoice"
+                arrow={false}
+                plus={true}
+              />
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 w-full h-fit gap-6 mt-8">
+
+          {error && (
+            <div className="flex items-center justify-between gap-4 p-4 rounded-md bg-red-500/50 text-red-100 text-sm">
+              <div className="flex items-center gap-2.5">
+                <AlertCircle className="w-4 h-4 text-red-100 shrink-0" />
+                <span>{error}</span>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleRetry}
+                className="shrink-0"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Retry
+              </Button>
+            </div>
+          )}
+
+          {/* Financial Pulse */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {loading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="bg-neutral-950 border border-neutral-800/60 rounded-md px-5 py-4 animate-pulse"
+                >
+                  <div className="h-3 w-24 bg-neutral-800 rounded mb-3" />
+                  <div className="h-7 w-32 bg-neutral-800/80 rounded mb-2" />
+                  <div className="h-3 w-20 bg-neutral-800/50 rounded" />
+                </div>
+              ))
+            ) : (
+              <>
+                <div className="bg-neutral-950 border border-neutral-800/60 rounded-md px-5 py-4">
+                  <p className="text-xs uppercase tracking-widest text-neutral-500 mb-1">
+                    Collected
+                  </p>
+                  <p className="text-2xl font-light tabular-nums text-emerald-400">
+                    {formatCurrency(stats.financials.totalCollected, currency)}
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-1">Paid invoices</p>
+                </div>
+
+                <div className="bg-neutral-950 border border-neutral-800/60 rounded-md px-5 py-4">
+                  <p className="text-xs uppercase tracking-widest text-neutral-500 mb-1">
+                    Outstanding
+                  </p>
+                  <p className="text-2xl font-light tabular-nums text-white">
+                    {formatCurrency(stats.financials.outstanding, currency)}
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-1">
+                    Sent &amp; within due date
+                  </p>
+                </div>
+
+                <div className="bg-neutral-950 border border-neutral-800/60 rounded-md px-5 py-4">
+                  <p className="text-xs uppercase tracking-widest text-neutral-500 mb-1">
+                    Overdue
+                  </p>
+                  <p
+                    className={`text-2xl font-light tabular-nums ${
+                      stats.financials.overdueCount > 0
+                        ? "text-red-400"
+                        : "text-white"
+                    }`}
+                  >
+                    {formatCurrency(stats.financials.overdueAmount, currency)}
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-1">
+                    {stats.financials.overdueCount === 0
+                      ? "All invoices on track"
+                      : `${stats.financials.overdueCount} past due`}
+                  </p>
+                </div>
+
+                <div className="bg-neutral-950 border border-neutral-800/60 rounded-md px-5 py-4">
+                  <p className="text-xs uppercase tracking-widest text-neutral-500 mb-1">
+                    Open Quotations
+                  </p>
+                  <p className="text-2xl font-light tabular-nums text-white">
+                    {formatCurrency(
+                      stats.financials.openQuotationsTotal,
+                      currency,
+                    )}
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-1">
+                    {stats.financials.openQuotationsCount}{" "}
+                    {stats.financials.openQuotationsCount === 1
+                      ? "estimate"
+                      : "estimates"}{" "}
+                    pending
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Quick Access */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 w-full gap-4">
             {quickAccess.map((quick) => {
               const Icon = quick.icon;
               return (
                 <Link
                   href={quick.href}
-                  className="flex flex-col justify-between w-full lg:w-[18em] xl:w-auto h-[14em] p-6 border border-white/5 hover:border-white/50 bg-neutral-800/10 hover:bg-neutral-50 hover:text-black group rounded-xl transition-all duration-500 ease-in-out cursor-pointer"
+                  className="flex flex-col justify-between w-full h-48 p-6 border border-neutral-800/60 hover:border-white/60 bg-neutral-950 hover:bg-neutral-50 hover:text-black group rounded-md transition-all duration-300 ease-in-out cursor-pointer"
                   key={quick.heading}
                 >
-                  <Icon className="w-18 h-18" />
+                  <div className="flex items-start justify-between">
+                    <Icon className="w-12 h-12" />
+                    <ArrowUpRight className="w-4 h-4 text-neutral-600 group-hover:text-black transition-colors" />
+                  </div>
                   <div>
                     <span className="font-light text-2xl -tracking-[4%]">
                       {quick.heading}
                     </span>
-                    <p className="  text-neutral-400 group-hover:text-black duration-500 leading-tight mt-2">
+                    <p className="text-sm text-neutral-400 group-hover:text-neutral-700 duration-300 leading-tight mt-1.5">
                       {quick.description}
                     </p>
                   </div>
@@ -115,36 +378,339 @@ const Dashboard = () => {
               );
             })}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-            <Card num={stats.invoices} isLoading={loading} heading="Total Invoices" description="All generated invoices" href="/invoices" hrefTitle="View Invoices" className="bg-gradient-to-r from-[#0060BF] to-[#003060]" />
-            <Card num={stats.quotations} isLoading={loading} heading="Quotations" description="All estimates & quotes" href="/quotations" hrefTitle="View Quotations" className="bg-gradient-to-r from-[#5916A4] to-[#2B0A51]" />
-            <Card num={stats.projects} isLoading={loading} heading="Active Projects" description="Ongoing workspaces" href="/projects" hrefTitle="View Projects" className="bg-gradient-to-r from-[#006F59] to-[#00382D]" />
+
+          {/* Volume Overview */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card
+              num={stats.invoices}
+              isLoading={loading}
+              heading="Total Invoices"
+              description="All generated invoices"
+              href="/invoices"
+              hrefTitle="View Invoices"
+              accent="blue"
+              segments={[
+                {
+                  label: "Paid",
+                  count: stats.breakdowns?.invoices.paid ?? 0,
+                  barClass: "bg-emerald-400",
+                  dotClass: "bg-emerald-400",
+                },
+                {
+                  label: "Sent",
+                  count: stats.breakdowns?.invoices.sent ?? 0,
+                  barClass: "bg-blue-400",
+                  dotClass: "bg-blue-400",
+                },
+                {
+                  label: "Draft",
+                  count: stats.breakdowns?.invoices.draft ?? 0,
+                  barClass: "bg-neutral-500",
+                  dotClass: "bg-neutral-500",
+                },
+                {
+                  label: "Cancelled",
+                  count: stats.breakdowns?.invoices.cancelled ?? 0,
+                  barClass: "bg-neutral-700",
+                  dotClass: "bg-neutral-700",
+                },
+              ]}
+            />
+            <Card
+              num={stats.quotations}
+              isLoading={loading}
+              heading="Quotations"
+              description="All estimates & quotes"
+              href="/quotations"
+              hrefTitle="View Quotations"
+              accent="violet"
+              segments={[
+                {
+                  label: "Accepted",
+                  count: stats.breakdowns?.quotations.accepted ?? 0,
+                  barClass: "bg-emerald-400",
+                  dotClass: "bg-emerald-400",
+                },
+                {
+                  label: "Sent",
+                  count: stats.breakdowns?.quotations.sent ?? 0,
+                  barClass: "bg-violet-400",
+                  dotClass: "bg-violet-400",
+                },
+                {
+                  label: "Draft",
+                  count: stats.breakdowns?.quotations.draft ?? 0,
+                  barClass: "bg-neutral-500",
+                  dotClass: "bg-neutral-500",
+                },
+                {
+                  label: "Rejected",
+                  count: stats.breakdowns?.quotations.rejected ?? 0,
+                  barClass: "bg-red-400/80",
+                  dotClass: "bg-red-400/80",
+                },
+              ]}
+            />
+            <Card
+              num={stats.projects}
+              isLoading={loading}
+              heading="Active Projects"
+              description={
+                stats.totalProjects > stats.projects
+                  ? `Ongoing (${stats.totalProjects} total workspaces)`
+                  : "Ongoing workspaces"
+              }
+              href="/projects"
+              hrefTitle="View Projects"
+              accent="emerald"
+              segments={[
+                {
+                  label: "Active",
+                  count: stats.breakdowns?.projects.active ?? 0,
+                  barClass: "bg-emerald-400",
+                  dotClass: "bg-emerald-400",
+                },
+                {
+                  label: "On Hold",
+                  count: stats.breakdowns?.projects.onHold ?? 0,
+                  barClass: "bg-amber-400",
+                  dotClass: "bg-amber-400",
+                },
+                {
+                  label: "Completed",
+                  count: stats.breakdowns?.projects.completed ?? 0,
+                  barClass: "bg-blue-400",
+                  dotClass: "bg-blue-400",
+                },
+                {
+                  label: "Cancelled",
+                  count: stats.breakdowns?.projects.cancelled ?? 0,
+                  barClass: "bg-neutral-700",
+                  dotClass: "bg-neutral-700",
+                },
+              ]}
+            />
           </div>
 
-          <div className="w-full mt-10">
-            <h2 className="text-2xl font-light mb-6 tracking-tight">Recent Clients</h2>
-            {loading ? (
-              <RecentClientsSkeleton count={3} />
-            ) : !stats.recentClients || stats.recentClients.length === 0 ? (
-              <div className="p-8 text-center border border-white/5 rounded-xl bg-neutral-800/10 text-neutral-400 font-light">
-                No active clients yet. 
-                <Link href="/clients" className="ml-2 text-white hover:underline transition-all">Add your first client →</Link>
+          {/* Activity & Studio Details */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            {/* Recent Invoices */}
+            <div className="xl:col-span-7 bg-neutral-950 border border-neutral-800/60 rounded-md p-6 flex flex-col">
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <h2 className="text-xl font-light tracking-tight">
+                    Recent Invoices
+                  </h2>
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    Latest billing activity across your organization
+                  </p>
+                </div>
+                <Link
+                  href="/invoices"
+                  className="text-xs text-neutral-400 hover:text-white transition-colors"
+                >
+                  View all →
+                </Link>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {stats.recentClients.map((client) => (
-                  <Link href={`/clients/${client.id}`} key={client.id} className="group p-4 border border-white/5 hover:border-white/30 bg-neutral-800/10 rounded-xl transition-all duration-300 flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#0060BF] to-[#003060] flex items-center justify-center text-sm font-medium shrink-0 border border-white/10 group-hover:border-white/30 transition-all">
-                      {client.name.substring(0, 2).toUpperCase()}
+
+              {loading ? (
+                <div className="divide-y divide-neutral-800/60">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="py-3.5 flex items-center justify-between animate-pulse"
+                    >
+                      <div className="flex flex-col gap-2">
+                        <div className="h-4 w-32 bg-neutral-800 rounded" />
+                        <div className="h-3 w-44 bg-neutral-800/60 rounded" />
+                      </div>
+                      <div className="h-5 w-20 bg-neutral-800 rounded-full" />
                     </div>
-                    <div className="flex flex-col truncate min-w-0 flex-1">
-                      <span className="text-base font-normal text-white truncate group-hover:text-blue-200 transition-colors">{client.name}</span>
-                      <span className="text-xs text-neutral-400 truncate mt-0.5">{client.email || client.companyName || "No contact info"}</span>
-                    </div>
+                  ))}
+                </div>
+              ) : stats.recentInvoices.length === 0 ? (
+                <div className="py-10 text-center text-neutral-400 text-sm border border-dashed border-neutral-800/60 rounded-md">
+                  No invoices created yet.{" "}
+                  <Link
+                    href="/invoices/new"
+                    className="text-white hover:underline ml-1"
+                  >
+                    Create your first invoice →
                   </Link>
-                ))}
+                </div>
+              ) : (
+                <div className="divide-y divide-neutral-800/60">
+                  {stats.recentInvoices.map((inv) => {
+                    const displayStatus = inv.isOverdue
+                      ? "OVERDUE"
+                      : inv.status;
+                    return (
+                      <Link
+                        key={inv.id}
+                        href={`/invoices/${inv.id}`}
+                        className="py-3.5 px-2 -mx-2 rounded-md hover:bg-neutral-900/70 transition-colors flex items-center justify-between gap-4 group"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2.5 flex-wrap">
+                            <span className="text-sm font-normal text-white group-hover:text-blue-200 transition-colors">
+                              {inv.number}
+                            </span>
+                            <StatusPill status={displayStatus} />
+                          </div>
+                          <p className="text-xs text-neutral-400 truncate mt-1">
+                            {inv.clientName}
+                            {inv.clientCompany ? ` · ${inv.clientCompany}` : ""}
+                            {inv.dueDate
+                              ? ` · Due ${formatShortDate(inv.dueDate)}`
+                              : ` · Issued ${formatShortDate(inv.issueDate)}`}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="text-sm font-normal tabular-nums text-white">
+                            {formatCurrency(inv.total, inv.currency)}
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Right Column: Needs Attention & Clients */}
+            <div className="xl:col-span-5 flex flex-col gap-6">
+              {/* Needs Attention */}
+              <div className="bg-neutral-950 border border-neutral-800/60 rounded-md p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-light tracking-tight">
+                    Needs Attention
+                  </h2>
+                  <Link
+                    href="/timeline"
+                    className="text-xs text-neutral-400 hover:text-white transition-colors"
+                  >
+                    Timeline →
+                  </Link>
+                </div>
+
+                {loading ? (
+                  <div className="flex flex-col gap-3">
+                    {Array.from({ length: 2 }).map((_, i) => (
+                      <div
+                        key={i}
+                        className="h-14 rounded-md bg-neutral-900 animate-pulse"
+                      />
+                    ))}
+                  </div>
+                ) : stats.attentionItems.length === 0 ? (
+                  <div className="flex items-center gap-3 p-4 rounded-md bg-emerald-500/50 text-emerald-100 text-sm font-medium">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>
+                      All clear — no overdue invoices or expiring quotes.
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2.5">
+                    {stats.attentionItems.map((item) => {
+                      const isOverdue = item.kind === "OVERDUE_INVOICE";
+                      return (
+                        <Link
+                          key={item.id}
+                          href={item.href}
+                          className="p-3.5 rounded-md border border-neutral-800/60 hover:border-neutral-600 bg-neutral-900/40 hover:bg-neutral-900 transition-all flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            {isOverdue ? (
+                              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                            ) : (
+                              <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                            )}
+                            <div className="min-w-0">
+                              <p className="text-sm font-normal text-white truncate">
+                                {item.title}
+                              </p>
+                              <p className="text-xs text-neutral-400 truncate">
+                                {item.subtitle} · {formatShortDate(item.date)}
+                              </p>
+                            </div>
+                          </div>
+                          <span
+                            className={`text-sm tabular-nums shrink-0 ${
+                              isOverdue ? "text-red-300" : "text-amber-300"
+                            }`}
+                          >
+                            {formatCurrency(item.amount, item.currency)}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            )}
+
+              {/* Clients */}
+              <div className="bg-neutral-950 border border-neutral-800/60 rounded-md p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-light tracking-tight">
+                    Clients {!loading && `(${stats.clients})`}
+                  </h2>
+                  <Link
+                    href="/clients"
+                    className="text-xs text-neutral-400 hover:text-white transition-colors"
+                  >
+                    View all →
+                  </Link>
+                </div>
+
+                {loading ? (
+                  <div className="flex flex-col gap-3">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <div
+                        key={i}
+                        className="h-14 rounded-md bg-neutral-900 animate-pulse"
+                      />
+                    ))}
+                  </div>
+                ) : !stats.recentClients || stats.recentClients.length === 0 ? (
+                  <div className="p-6 text-center border border-dashed border-neutral-800/60 rounded-md text-neutral-400 text-sm">
+                    No clients yet.
+                    <Link
+                      href="/clients"
+                      className="ml-2 text-white hover:underline"
+                    >
+                      Add your first client →
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2.5">
+                    {stats.recentClients.map((client) => (
+                      <Link
+                        href={`/clients/${client.id}`}
+                        key={client.id}
+                        className="group p-3 border border-neutral-800/60 hover:border-neutral-600 bg-neutral-900/30 hover:bg-neutral-900/70 rounded-md transition-all flex items-center gap-3.5"
+                      >
+                        <div className="w-9 h-9 rounded-full bg-neutral-900 border border-neutral-800/60 group-hover:bg-white group-hover:text-black group-hover:border-white text-neutral-300 flex items-center justify-center text-xs font-normal tracking-wider shrink-0 transition-all duration-300">
+                          {getInitials(client.name)}
+                        </div>
+                        <div className="flex flex-col truncate min-w-0 flex-1">
+                          <span className="text-sm font-normal text-white truncate transition-colors">
+                            {client.name}
+                          </span>
+                          <span className="text-xs text-neutral-400 truncate">
+                            {client.companyName ||
+                              client.email ||
+                              "No contact info"}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-neutral-500 shrink-0 tabular-nums">
+                          {client.invoiceCount} inv · {client.projectCount} proj
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </main>
