@@ -4,6 +4,16 @@ import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useEffect } from "react";
 import api from "@/lib/axios";
+import { getErrorMessage } from "@/lib/utils/errors";
+import type { AddressInput, OrganizationData } from "@/types";
+
+interface ProfileUser {
+  id: string;
+  email: string;
+  name: string | null;
+  phoneNumber: string | null;
+  orgId?: string | null;
+}
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -12,7 +22,7 @@ const getInitials = (name: string | null | undefined) => {
   return name.trim().split(/\s+/).map((n) => n[0]).join("").slice(0, 2).toUpperCase();
 };
 
-const parseAddress = (addr: any): string | null => {
+const parseAddress = (addr: AddressInput): string | null => {
   if (!addr) return null;
   if (typeof addr === "string") return addr;
   if (typeof addr === "object") {
@@ -26,14 +36,14 @@ const parseAddress = (addr: any): string | null => {
   return null;
 };
 
-const parseAddressFields = (raw: any) => {
+const parseAddressFields = (raw: AddressInput) => {
   const empty = { line1: "", line2: "", line3: "", city: "", state: "", pincode: "" };
   if (!raw) return empty;
 
-  let obj = raw;
+  let obj: AddressInput = raw;
   if (typeof raw === "string") {
     try {
-      obj = JSON.parse(raw);
+      obj = JSON.parse(raw) as AddressInput;
     } catch {
       return { ...empty, line1: raw };
     }
@@ -98,8 +108,12 @@ export default function ProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Local synced state for instant UI updates and fresh data
-  const [currentOrg, setCurrentOrg] = useState<any>(organization?.Organization || null);
-  const [currentUser, setCurrentUser] = useState<any>(user || null);
+  const [currentOrg, setCurrentOrg] = useState<OrganizationData | null>(
+    organization?.Organization || null
+  );
+  const [currentUser, setCurrentUser] = useState<ProfileUser | null>(
+    user || null
+  );
 
   useEffect(() => {
     if (organization?.Organization) {
@@ -164,7 +178,9 @@ export default function ProfilePage() {
         headers: { "Content-Type": "multipart/form-data" },
       });
       if (res.data?.data?.logoUrl) {
-        setCurrentOrg((prev: any) => prev ? { ...prev, logoUrl: res.data.data.logoUrl } : prev);
+        setCurrentOrg((prev) =>
+          prev ? { ...prev, logoUrl: res.data.data.logoUrl } : prev
+        );
       }
       await update({ trigger: "update" });
     } catch {
@@ -180,7 +196,7 @@ export default function ProfilePage() {
     try {
       setRemovingLogo(true);
       await api.delete("/organization/logo");
-      setCurrentOrg((prev: any) => prev ? { ...prev, logoUrl: null } : prev);
+      setCurrentOrg((prev) => (prev ? { ...prev, logoUrl: null } : prev));
       await update({ trigger: "update" });
     } catch {
       alert("Failed to remove logo. Please try again.");
@@ -230,12 +246,14 @@ export default function ProfilePage() {
         phoneNumber: profileForm.phoneNumber.trim() || null,
       });
       if (res.data?.data) {
-        setCurrentUser((prev: any) => ({ ...prev, ...res.data.data }));
+        setCurrentUser((prev) =>
+          prev ? { ...prev, ...res.data.data } : res.data.data
+        );
       }
       await update({ trigger: "update" });
       setProfileOpen(false);
-    } catch (err: any) {
-      setProfileError(err?.response?.data?.message || "Failed to update profile.");
+    } catch (err: unknown) {
+      setProfileError(getErrorMessage(err, "Failed to update profile."));
     } finally {
       setProfileSubmitting(false);
     }
@@ -263,8 +281,8 @@ export default function ProfilePage() {
       }
       await update({ trigger: "update" });
       setOrgOpen(false);
-    } catch (err: any) {
-      setOrgError(err?.response?.data?.message || "Failed to update organization.");
+    } catch (err: unknown) {
+      setOrgError(getErrorMessage(err, "Failed to update organization."));
     } finally {
       setOrgSubmitting(false);
     }

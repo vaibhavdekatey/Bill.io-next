@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Font,
 } from "@react-pdf/renderer";
+import type { AddressInput } from "@/types";
 
 // ---------------------------------------------------------------------------
 // Register Lexend font from Google Fonts for the company name fallback
@@ -300,7 +301,7 @@ const formatDate = (dateStr: string | null | undefined) => {
   });
 };
 
-const formatAddress = (addr: any): string => {
+const formatAddress = (addr: AddressInput): string => {
   if (!addr) return "";
   if (typeof addr === "string") return addr;
   if (typeof addr === "object") {
@@ -353,13 +354,13 @@ export interface PDFDocumentData {
   total: number;
   issuerName: string;
   issuerCompany: string;
-  issuerAddress: any;
+  issuerAddress: AddressInput;
   issuerEmail?: string | null;
   issuerPhone?: string | null;
   issuerWebsite?: string | null;
   clientName: string;
   clientCompany: string | null;
-  clientAddress: any;
+  clientAddress: AddressInput;
   clientEmail?: string | null;
   clientPhone?: string | null;
   notes?: string | null;

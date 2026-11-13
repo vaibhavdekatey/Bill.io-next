@@ -7,6 +7,17 @@ import api from "@/lib/axios";
 import PillButton from "@/components/PillButton";
 import { useAuth } from "@/context/AuthContext";
 import { formatCurrency, round2 } from "@/lib/utils/calculations";
+import type { AddressInput, DocumentLineItem } from "@/types";
+
+interface ApiClientItem {
+  id: string;
+  name: string;
+  companyName?: string | null;
+  email?: string | null;
+  phoneNumber?: string | null;
+  taxId?: string | null;
+  address?: AddressInput;
+}
 
 type LineItem = {
   id: string;
@@ -190,8 +201,8 @@ export default function NewInvoice() {
       try {
         const res = await api.get("/clients");
 
-        const mappedClients = res.data.data.map((c: any) => {
-          let parsedAddress: any = {
+        const mappedClients = (res.data.data as ApiClientItem[]).map((c) => {
+          let parsedAddress: ClientForm["address"] = {
             line1: "",
             line2: "",
             line3: "",
@@ -219,7 +230,7 @@ export default function NewInvoice() {
             name: c.name,
             companyName: c.companyName,
             email: c.email,
-            phoneNumber: (c as any).phoneNumber,
+            phoneNumber: c.phoneNumber,
             taxId: c.taxId,
             address: parsedAddress,
           };
@@ -283,7 +294,7 @@ export default function NewInvoice() {
           });
         }
         setItems(
-          inv.InvoiceItem.map((item: any) => ({
+          (inv.InvoiceItem as DocumentLineItem[]).map((item) => ({
             id: crypto.randomUUID(),
             description: item.description,
             quantity: Number(item.quantity),
@@ -468,7 +479,11 @@ export default function NewInvoice() {
                 <Field label="Address">
                   <Textarea
                     placeholder={
-                      organization?.Organization?.address?.address || ""
+                      typeof organization?.Organization?.address === "string"
+                        ? organization.Organization.address
+                        : organization?.Organization?.address?.address ||
+                          organization?.Organization?.address?.line1 ||
+                          ""
                     }
                     disabled
                   />
@@ -568,7 +583,7 @@ export default function NewInvoice() {
                         <Input
                           value={client.address.line1}
                           onChange={(e) =>
-                            setClient((prev: any) => ({
+                            setClient((prev) => ({
                               ...prev,
                               address: {
                                 ...prev.address,
@@ -581,7 +596,7 @@ export default function NewInvoice() {
                         <Input
                           value={client.address.line2}
                           onChange={(e) =>
-                            setClient((prev: any) => ({
+                            setClient((prev) => ({
                               ...prev,
                               address: {
                                 ...prev.address,
@@ -594,7 +609,7 @@ export default function NewInvoice() {
                         <Input
                           value={client.address.line3}
                           onChange={(e) =>
-                            setClient((prev: any) => ({
+                            setClient((prev) => ({
                               ...prev,
                               address: {
                                 ...prev.address,
@@ -608,7 +623,7 @@ export default function NewInvoice() {
                           <Input
                             value={client.address.city}
                             onChange={(e) =>
-                              setClient((prev: any) => ({
+                              setClient((prev) => ({
                                 ...prev,
                                 address: {
                                   ...prev.address,
@@ -621,7 +636,7 @@ export default function NewInvoice() {
                           <Input
                             value={client.address.state}
                             onChange={(e) =>
-                              setClient((prev: any) => ({
+                              setClient((prev) => ({
                                 ...prev,
                                 address: {
                                   ...prev.address,
@@ -634,7 +649,7 @@ export default function NewInvoice() {
                           <Input
                             value={client.address.pincode}
                             onChange={(e) =>
-                              setClient((prev: any) => ({
+                              setClient((prev) => ({
                                 ...prev,
                                 address: {
                                   ...prev.address,

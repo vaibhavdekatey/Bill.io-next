@@ -3,6 +3,9 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import api from "../lib/axios";
 import { useSession, signIn, signOut, getSession } from "next-auth/react";
+import type { Session } from "next-auth";
+import type { UpdateSession } from "next-auth/react";
+import type { OrganizationMembership } from "../types";
 
 interface User {
   id: string;
@@ -10,26 +13,6 @@ interface User {
   name: string | null;
   phoneNumber: string | null;
   orgId: string | null;
-}
-
-interface Organization {
-  id: string;
-  name: string;
-  logoUrl?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  address?: any;
-  taxId?: string | null;
-  createdAt: string;
-}
-
-interface organization {
-  id: string;
-  role: string;
-  title: string;
-  userId: string;
-  organizationId: string;
-  Organization: Organization;
 }
 
 interface AuthContextType {
@@ -50,8 +33,18 @@ interface AuthContextType {
   loading: boolean;
   onBoardingComplete: boolean;
   setOnboardingComplete: (value: boolean) => void;
-  organization: organization | null;
-  update: (data?: any) => Promise<any>;
+  organization: OrganizationMembership | null;
+  update: UpdateSession;
+}
+
+function toContextUser(sessionUser: Session["user"]): User {
+  return {
+    id: sessionUser.id,
+    email: sessionUser.email ?? "",
+    name: sessionUser.name ?? null,
+    phoneNumber: sessionUser.phoneNumber ?? null,
+    orgId: sessionUser.orgId ?? null,
+  };
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -62,23 +55,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [onBoardingComplete, setOnboardingComplete] = useState(false);
-  const [organization, setOrganization] = useState<organization | null>(null);
+  const [organization, setOrganization] =
+    useState<OrganizationMembership | null>(null);
+
+  const applySessionUser = (sessionUser: Session["user"] | undefined) => {
+    if (sessionUser) {
+      setUser(toContextUser(sessionUser));
+      setOrganization(sessionUser.organization ?? null);
+      const isOnboarded = Boolean(sessionUser.onBoardingComplete);
+      setOnboardingComplete(isOnboarded);
+      return isOnboarded;
+    }
+    setUser(null);
+    setOrganization(null);
+    setOnboardingComplete(false);
+    return false;
+  };
 
   useEffect(() => {
     if (status === "loading") {
       setLoading(true);
     } else {
-      if (session?.user) {
-        setUser(session.user as any);
-        setOnboardingComplete(
-          (session.user as any).onBoardingComplete || false,
-        );
-        setOrganization((session.user as any).organization || null);
-      } else {
-        setUser(null);
-        setOnboardingComplete(false);
-        setOrganization(null);
-      }
+      applySessionUser(session?.user);
       setLoading(false);
     }
   }, [session, status]);
@@ -93,13 +91,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       throw { response: { data: { message: "Invalid credentials" } } };
     }
     const currentSession = await getSession();
-    const sessionUser = currentSession?.user as any;
-    if (sessionUser) {
-      setUser(sessionUser);
-      setOrganization(sessionUser.organization || null);
-    }
-    const isOnboarded = sessionUser?.onBoardingComplete || false;
-    setOnboardingComplete(isOnboarded);
+    const isOnboarded = applySessionUser(currentSession?.user);
     return { onBoardingComplete: isOnboarded };
   };
 
@@ -132,13 +124,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
 
     const currentSession = await getSession();
-    const sessionUser = currentSession?.user as any;
-    if (sessionUser) {
-      setUser(sessionUser);
-      setOrganization(sessionUser.organization || null);
-    }
-    const isOnboarded = sessionUser?.onBoardingComplete || false;
-    setOnboardingComplete(isOnboarded);
+    const isOnboarded = applySessionUser(currentSession?.user);
     return { onBoardingComplete: isOnboarded };
   };
 

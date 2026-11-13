@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getOrganizationIdForUser } from "@/lib/utils/helperFunctions";
 
-export const PUT = (req: Request, context: any) => withAuth(async (req, user, context) => {
+export const PUT = withAuth<{ id: string }>(async (_req, user, context) => {
   const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
   if (!organizationId) {
     return NextResponse.json({ message: "Organization not found" }, { status: 401 });
@@ -36,7 +36,7 @@ export const PUT = (req: Request, context: any) => withAuth(async (req, user, co
     data: {
       currency: quotation.currency || "USD",
       ProjectItem: {
-        create: quotation.QuotationItem.map((item: any) => ({
+        create: quotation.QuotationItem.map((item) => ({
           description: item.description,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
@@ -51,4 +51,4 @@ export const PUT = (req: Request, context: any) => withAuth(async (req, user, co
     { statusCode: 200, data: updatedProject, message: "Project synced with quotation successfully", success: true },
     { status: 200 }
   );
-})(req, context);
+});

@@ -12,47 +12,12 @@ import BillPDF from "@/components/BillPDF";
 import type { PDFDocumentData } from "@/components/BillPDF";
 import { Share2, Check } from "lucide-react";
 import { DocumentSkeleton } from "@/components/Skeleton";
-
-type QuotationStatus = "DRAFT" | "SENT" | "PAID" | "CANCELLED" | "OVERDUE";
-
-type QuotationItem = {
-  id: string;
-  description: string;
-  quantity: number;
-  unitPrice: number;
-  total: number;
-};
-
-type QuotationDetail = {
-  id: string;
-  number: string;
-  shareToken?: string | null;
-  status: QuotationStatus;
-  currency: string;
-  createdAt: string;
-  validUntil: string | null;
-  subtotal: number;
-  taxTotal: number;
-  discount: number;
-  discountRemark?: string | null;
-  total: number;
-  issuerName: string;
-  issuerCompany: string;
-  issuerAddress: any;
-  issuerEmail?: string | null;
-  issuerPhone?: string | null;
-  issuerWebsite?: string | null;
-  issuerBankDetails?: any;
-  Organization?: any;
-  clientName: string;
-  clientCompany: string | null;
-  clientAddress: any;
-  clientEmail?: string | null;
-  clientPhone?: string | null;
-  notes?: string | null;
-  terms?: string | null;
-  QuotationItem: QuotationItem[];
-};
+import { getErrorMessage } from "@/lib/utils/errors";
+import type {
+  AddressInput,
+  QuotationDetail,
+  QuotationStatusType as QuotationStatus,
+} from "@/types";
 
 const STATUS_STYLES: Record<string, string> = {
   PAID: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
@@ -107,11 +72,9 @@ export default function Quotation() {
         const res = await api.get(`/quotations/${id}`);
         setQuotation(res.data.data);
         console.log(res.data.data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Failed to fetch Quotation:", err);
-        setError(
-          err.response?.data?.message || "Failed to load Quotation details",
-        );
+        setError(getErrorMessage(err, "Failed to load Quotation details"));
       } finally {
         setLoading(false);
       }
@@ -121,7 +84,7 @@ export default function Quotation() {
     }
   }, [id]);
 
-  const formatAddress = (addr: any) => {
+  const formatAddress = (addr: AddressInput) => {
     if (!addr) return "-";
     if (typeof addr === "string") return addr;
     if (typeof addr === "object") {
@@ -156,11 +119,11 @@ export default function Quotation() {
         currency: quotation.currency,
         issueDate: quotation.createdAt,
         validUntil: quotation.validUntil,
-        subtotal: quotation.subtotal,
-        taxTotal: quotation.taxTotal,
-        discount: quotation.discount,
+        subtotal: Number(quotation.subtotal),
+        taxTotal: Number(quotation.taxTotal),
+        discount: Number(quotation.discount),
         discountRemark: quotation.discountRemark,
-        total: quotation.total,
+        total: Number(quotation.total),
         issuerName: quotation.issuerName,
         issuerCompany: quotation.issuerCompany,
         issuerAddress: quotation.issuerAddress,
@@ -174,12 +137,19 @@ export default function Quotation() {
         clientPhone: quotation.clientPhone,
         notes: quotation.notes,
         terms: quotation.terms,
-        bankDetails: (quotation.issuerBankDetails as any) || (quotation.Organization as any)?.bankDetails || (organization?.Organization as any)?.bankDetails,
-        items: quotation.QuotationItem,
-        logoUrl:
-          organization?.Organization?.logoUrl || (organization as any)?.logoUrl,
-        organizationName:
-          organization?.Organization?.name || (organization as any)?.name,
+        bankDetails:
+          quotation.issuerBankDetails ||
+          quotation.Organization?.bankDetails ||
+          organization?.Organization?.bankDetails,
+        items: quotation.QuotationItem.map((item) => ({
+          id: item.id,
+          description: item.description,
+          quantity: Number(item.quantity),
+          unitPrice: Number(item.unitPrice),
+          total: Number(item.total),
+        })),
+        logoUrl: organization?.Organization?.logoUrl,
+        organizationName: organization?.Organization?.name,
       }
     : null;
 
@@ -198,9 +168,9 @@ export default function Quotation() {
       } else {
         setError(res.data.error || "Failed to convert quotation");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.response?.data?.error || "Failed to convert quotation");
+      setError(getErrorMessage(err, "Failed to convert quotation"));
     } finally {
       setConverting(false);
     }
@@ -212,9 +182,9 @@ export default function Quotation() {
       setError(null);
       await api.put(`/projects/${projectId}/update-from-quotation`);
       // No navigation needed, maybe a success toast in a real app, but for now we just finish.
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.response?.data?.error || "Failed to sync project");
+      setError(getErrorMessage(err, "Failed to sync project"));
     } finally {
       setSyncing(false);
     }
@@ -287,9 +257,9 @@ export default function Quotation() {
   const displayStatus = isOverdue ? "OVERDUE" : quotation.status;
 
   const bankDetails =
-    (quotation.issuerBankDetails as any) ||
-    (quotation.Organization as any)?.bankDetails ||
-    (organization?.Organization as any)?.bankDetails;
+    quotation.issuerBankDetails ||
+    quotation.Organization?.bankDetails ||
+    organization?.Organization?.bankDetails;
 
   return (
     <main className="w-full overflow-y-auto py-8 px-4 md:px-12">
@@ -349,10 +319,10 @@ export default function Quotation() {
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
               Edit
             </button>
-            {(quotation as any).Project && (quotation as any).Project.length > 0 ? (
+            {quotation.Project && quotation.Project.length > 0 ? (
               <>
                 <button
-                  onClick={() => handleSyncProject((quotation as any).Project[0].id)}
+                  onClick={() => handleSyncProject(quotation.Project![0].id)}
                   disabled={syncing}
                   className="px-5 py-2.5 rounded-full border border-neutral-800 text-neutral-300 hover:bg-neutral-800 hover:text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
                 >
@@ -360,7 +330,7 @@ export default function Quotation() {
                 </button>
                 <button
                   onClick={() =>
-                    router.push(`/projects/${(quotation as any).Project[0].id}`)
+                    router.push(`/projects/${quotation.Project![0].id}`)
                   }
                   className="text-indigo-400 hover:text-indigo-300 text-sm border border-indigo-500/30 bg-indigo-500/10 px-5 py-2.5 rounded-full hover:border-indigo-500/50 transition-all cursor-pointer font-medium"
                 >

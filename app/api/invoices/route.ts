@@ -1,5 +1,5 @@
 import { withAuth } from "@/lib/api-handler";
-import { Prisma } from "@prisma/client";
+import { InvoiceStatus, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -8,12 +8,14 @@ import {
   generateNextNumber,
   generateShareToken,
   getOrganizationIdForUser,
+  mapLineItemsForCreate,
   normalize,
   resolveClient,
 } from "@/lib/utils/helperFunctions";
 
-export const GET = (req: Request, context: any) =>
-  withAuth(async (req: Request, user: any, context: any) => {
+const VALID_INVOICE_STATUSES = Object.values(InvoiceStatus) as string[];
+
+export const GET = withAuth(async (req, user) => {
     const userId = user?.id || user?.userId;
     if (!userId) {
       return NextResponse.json(
@@ -64,9 +66,14 @@ export const GET = (req: Request, context: any) =>
     const limitNumber = Math.min(Math.max(Number(limit) || 6, 1), 100);
     const skip = (pageNumber - 1) * limitNumber;
 
+    const statusFilter =
+      status && status !== "ALL" && VALID_INVOICE_STATUSES.includes(status)
+        ? (status as InvoiceStatus)
+        : undefined;
+
     const where: Prisma.InvoiceWhereInput = {
       organizationId,
-      ...(status && status !== "ALL" ? { status: status as any } : {}),
+      ...(statusFilter ? { status: statusFilter } : {}),
       ...(search
         ? {
             OR: [
@@ -170,7 +177,7 @@ export const GET = (req: Request, context: any) =>
     const avgPaymentDays =
       paidInvoicesForAvg.length > 0
         ? Math.round(
-            paidInvoicesForAvg.reduce((sum: any, inv: any) => {
+            paidInvoicesForAvg.reduce((sum, inv) => {
               const diff =
                 new Date(inv.dueDate!).getTime() -
                 new Date(inv.issueDate).getTime();
@@ -208,10 +215,9 @@ export const GET = (req: Request, context: any) =>
       },
       { status: 200 }
     );
-  })(req, context);
+  });
 
-export const POST = (req: Request, context: any) =>
-  withAuth(async (req: Request, user: any, context: any) => {
+export const POST = withAuth(async (req, user) => {
     const userId = user?.id || user?.userId;
     if (!userId) {
       return NextResponse.json(
@@ -305,7 +311,8 @@ export const POST = (req: Request, context: any) =>
         issuerEmail: organization.email || currentUser?.email || null,
         issuerPhone: organization.phone || currentUser?.phoneNumber || null,
         issuerWebsite: organization.website || null,
-        issuerBankDetails: (organization.bankDetails as any) ?? undefined,
+        issuerBankDetails:
+          (organization.bankDetails as Prisma.InputJsonValue | null) ?? undefined,
         clientName,
         discount: discount || 0,
         discountRemark,
@@ -317,13 +324,7 @@ export const POST = (req: Request, context: any) =>
         terms: body.terms || null,
         updatedAt: new Date(),
         InvoiceItem: {
-          create: body.items.map((item: any) => ({
-            description: item.description.trim(),
-            quantity: Number(item.quantity),
-            unitPrice: Number(item.unitPrice),
-            taxPercent: Number(item.taxPercent) || 0,
-            total: Number(item.quantity) * Number(item.unitPrice),
-          })),
+          create: mapLineItemsForCreate(body.items),
         },
       },
       include: {
@@ -341,4 +342,4 @@ export const POST = (req: Request, context: any) =>
       },
       { status: 201 }
     );
-  })(req, context);
+  });

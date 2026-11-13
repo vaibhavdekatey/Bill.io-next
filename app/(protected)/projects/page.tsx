@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import api from "@/lib/axios";
 import { TableSkeleton } from "@/components/Skeleton";
+import { getErrorMessage } from "@/lib/utils/errors";
 
 type Project = {
   id: string;
@@ -41,11 +42,13 @@ const Projects = () => {
         } else {
           setError(res.data.error || "Failed to load projects");
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Error fetching projects:", err);
         setError(
-          err.response?.data?.error ||
+          getErrorMessage(
+            err,
             "A network error occurred while loading projects.",
+          ),
         );
       } finally {
         setLoading(false);

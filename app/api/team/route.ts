@@ -4,8 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getOrganizationIdForUser } from "@/lib/utils/helperFunctions";
 
 // GET /api/team — fetch all members and pending invites for the organization
-export const GET = (req: Request, context: any) =>
-  withAuth(async (req, user) => {
+export const GET = withAuth(async (_req, user) => {
     const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
 
     const [members, invites, currentMember] = await Promise.all([
@@ -46,4 +45,4 @@ export const GET = (req: Request, context: any) =>
       },
       { status: 200 }
     );
-  })(req, context);
+  });

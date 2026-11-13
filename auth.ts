@@ -5,10 +5,13 @@ import { prisma } from "./lib/prisma";
 import bcrypt from "bcrypt";
 import { randomUUID } from "crypto";
 import { authRateLimiter } from "./lib/rate-limiter";
+import type { OrganizationMembership } from "./types";
 
-function toPlainJson<T>(obj: T): T {
-  if (obj === null || obj === undefined) return obj;
-  return JSON.parse(JSON.stringify(obj));
+function serializeOrgMembership(
+  orgMember: unknown
+): OrganizationMembership | null {
+  if (!orgMember) return null;
+  return JSON.parse(JSON.stringify(orgMember)) as OrganizationMembership;
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -126,7 +129,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           if (dbUser) {
             token.id = dbUser.id;
             if (dbUser.name) token.name = dbUser.name;
-            // @ts-ignore
             token.phoneNumber = dbUser.phoneNumber;
           }
         }
@@ -138,7 +140,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.orgId = orgMember?.organizationId;
         token.orgTitle = orgMember?.title;
         token.orgRole = orgMember?.role;
-        token.organization = toPlainJson(orgMember);
+        token.organization = serializeOrgMembership(orgMember);
         token.onBoardingComplete = !!orgMember;
       }
 
@@ -152,14 +154,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         ]);
         if (dbUser) {
           if (dbUser.name) token.name = dbUser.name;
-          // @ts-ignore
           token.phoneNumber = dbUser.phoneNumber;
         }
         if (orgMember) {
           token.orgId = orgMember.organizationId;
           token.orgTitle = orgMember.title;
           token.orgRole = orgMember.role;
-          token.organization = toPlainJson(orgMember);
+          token.organization = serializeOrgMembership(orgMember);
           token.onBoardingComplete = true;
         }
       }
@@ -174,7 +175,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           token.orgId = orgMember.organizationId;
           token.orgTitle = orgMember.title;
           token.orgRole = orgMember.role;
-          token.organization = toPlainJson(orgMember);
+          token.organization = serializeOrgMembership(orgMember);
           token.onBoardingComplete = true;
         }
       }
@@ -183,20 +184,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     async session({ session, token }) {
       if (token && session.user) {
-        session.user.id = token.id as string;
-        if (token.name) session.user.name = token.name as string;
-        // @ts-ignore
-        session.user.phoneNumber = token.phoneNumber as string;
-        // @ts-ignore
-        session.user.orgId = token.orgId as string;
-        // @ts-ignore
-        session.user.orgTitle = token.orgTitle as string;
-        // @ts-ignore
-        session.user.orgRole = token.orgRole as string;
-        // @ts-ignore
-        session.user.organization = token.organization as any;
-        // @ts-ignore
-        session.user.onBoardingComplete = token.onBoardingComplete as boolean;
+        session.user.id = token.id ?? "";
+        if (token.name) session.user.name = token.name;
+        session.user.phoneNumber = token.phoneNumber;
+        session.user.orgId = token.orgId;
+        session.user.orgTitle = token.orgTitle;
+        session.user.orgRole = token.orgRole;
+        session.user.organization = token.organization;
+        session.user.onBoardingComplete = token.onBoardingComplete;
       }
       return session;
     },

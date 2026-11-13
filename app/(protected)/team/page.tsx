@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import api from "@/lib/axios";
 import PillButton from "@/components/PillButton";
 import { TableSkeleton } from "@/components/Skeleton";
+import { getErrorMessage } from "@/lib/utils/errors";
 
 type TeamMember = {
   id: string;
@@ -119,9 +120,9 @@ export default function TeamPage() {
       setInviteRole("MEMBER");
       setInviteTitle("");
       await fetchTeam();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Invite failed:", err);
-      setInviteError(err?.response?.data?.message || "Failed to create invitation");
+      setInviteError(getErrorMessage(err, "Failed to create invitation"));
     } finally {
       setInviting(false);
     }
@@ -140,8 +141,8 @@ export default function TeamPage() {
 
       setEditingMember(null);
       await fetchTeam();
-    } catch (err: any) {
-      alert(err?.response?.data?.message || "Failed to update member");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to update member"));
     } finally {
       setSavingEdit(false);
     }
@@ -154,8 +155,8 @@ export default function TeamPage() {
       await api.delete(`/team/${targetToRemove.id}`);
       setTargetToRemove(null);
       await fetchTeam();
-    } catch (err: any) {
-      alert(err?.response?.data?.message || "Failed to remove member");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to remove member"));
     } finally {
       setRemoving(false);
     }

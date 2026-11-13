@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import { FormSkeleton } from "@/components/Skeleton";
+import { getErrorMessage } from "@/lib/utils/errors";
+import type { BankDetailsData } from "@/types";
 
 type BankDetails = {
   bankName: string;
@@ -79,7 +81,7 @@ export default function SettingsPage() {
         const res = await api.get("/organization");
         const org = res.data?.data;
         if (org) {
-          const bank = (org.bankDetails as any) || {};
+          const bank: BankDetailsData = org.bankDetails || {};
           setSettings({
             defaultCurrency: org.defaultCurrency || "INR",
             defaultTaxRate: Number(org.defaultTaxRate) || 0,
@@ -97,7 +99,7 @@ export default function SettingsPage() {
             },
           });
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Failed to load settings:", err);
         setError("Failed to load organization settings");
       } finally {
@@ -133,9 +135,9 @@ export default function SettingsPage() {
 
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 4000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to save settings:", err);
-      setError(err?.response?.data?.message || "Failed to save settings");
+      setError(getErrorMessage(err, "Failed to save settings"));
     } finally {
       setSaving(false);
     }

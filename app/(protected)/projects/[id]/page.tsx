@@ -7,6 +7,7 @@ import { useRouter, useParams } from "next/navigation";
 import api from "@/lib/axios";
 import PillButton from "@/components/PillButton";
 import { ProjectDetailSkeleton } from "@/components/Skeleton";
+import { getErrorMessage } from "@/lib/utils/errors";
 
 type ProjectItem = {
   id: string;
@@ -81,11 +82,9 @@ export default function ProjectDetail() {
       } else {
         setError(res.data.error || "Failed to load project details");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(
-        err.response?.data?.error || "Network error while loading project.",
-      );
+      setError(getErrorMessage(err, "Network error while loading project."));
     } finally {
       setLoading(false);
     }
@@ -101,11 +100,9 @@ export default function ProjectDetail() {
       } else {
         setError(res.data.error || "Failed to generate invoice");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(
-        err.response?.data?.error || "Network error while generating invoice.",
-      );
+      setError(getErrorMessage(err, "Network error while generating invoice."));
     } finally {
       setGeneratingInvoice(false);
     }
@@ -118,9 +115,9 @@ export default function ProjectDetail() {
       setError(null);
       await api.put(`/projects/${id}/update-from-quotation`);
       fetchProject(); // refresh data
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.response?.data?.error || "Failed to sync with quotation.");
+      setError(getErrorMessage(err, "Failed to sync with quotation."));
     } finally {
       setSyncing(false);
     }
@@ -140,11 +137,9 @@ export default function ProjectDetail() {
       } else {
         setError(res.data.error || "Failed to update status");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(
-        err.response?.data?.error || "Network error while updating status.",
-      );
+      setError(getErrorMessage(err, "Network error while updating status."));
     } finally {
       setUpdatingStatus(false);
     }
@@ -159,11 +154,9 @@ export default function ProjectDetail() {
       } else {
         setError(res.data.error || "Failed to delete project");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(
-        err.response?.data?.error || "Network error while deleting project.",
-      );
+      setError(getErrorMessage(err, "Network error while deleting project."));
     }
   };
 
@@ -345,7 +338,9 @@ export default function ProjectDetail() {
               </h3>
               <select
                 value={project.status}
-                onChange={(e) => handleStatusChange(e.target.value as any)}
+                onChange={(e) =>
+                  handleStatusChange(e.target.value as ProjectDetailType["status"])
+                }
                 disabled={updatingStatus}
                 className="w-full bg-neutral-900 border border-neutral-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neutral-500"
               >

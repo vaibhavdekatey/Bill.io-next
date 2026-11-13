@@ -6,6 +6,8 @@ import { useRouter, useParams } from "next/navigation";
 import api from "@/lib/axios";
 import PillButton from "@/components/PillButton";
 import { ClientProfileSkeleton } from "@/components/Skeleton";
+import { getErrorMessage } from "@/lib/utils/errors";
+import type { AddressInput } from "@/types";
 
 type ClientDetailType = {
   id: string;
@@ -14,11 +16,34 @@ type ClientDetailType = {
   email: string | null;
   phoneNumber: string | null;
   taxId: string | null;
-  address: any;
+  address: AddressInput;
   createdAt: string;
-  Project?: any[];
-  Invoice?: any[];
-  Quotation?: any[];
+  Project?: {
+    id: string;
+    name: string;
+    status: string;
+    currency?: string;
+    createdAt: string;
+  }[];
+  Invoice?: {
+    id: string;
+    number: string;
+    status: string;
+    currency: string;
+    total: number | string;
+    issueDate: string;
+    createdAt: string;
+    dueDate: string | null;
+  }[];
+  Quotation?: {
+    id: string;
+    number: string;
+    status: string;
+    currency: string;
+    total: number | string;
+    createdAt: string;
+    validUntil: string | null;
+  }[];
 };
 
 type ClientFormState = {
@@ -114,8 +139,8 @@ export default function ClientDetail() {
       await api.delete(`/clients/${clientToDelete}`);
       setIsDeleteModalOpen(false);
       router.push("/clients");
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to delete client");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to delete client"));
     } finally {
       setSubmitting(false);
     }
@@ -132,8 +157,8 @@ export default function ClientDetail() {
         fetchClient();
       }
       setIsModalOpen(false);
-    } catch (err: any) {
-      setFormError(err.response?.data?.message || "Something went wrong");
+    } catch (err: unknown) {
+      setFormError(getErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -158,12 +183,8 @@ export default function ClientDetail() {
       // API returns { statusCode: 200, data: client, ... }
       const clientData = res.data?.data || res.data;
       setClient(clientData);
-    } catch (err: any) {
-      setError(
-        err.response?.data?.error ||
-          err.response?.data?.message ||
-          "Network error while loading client.",
-      );
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Network error while loading client."));
     } finally {
       setLoading(false);
     }
@@ -198,10 +219,8 @@ export default function ClientDetail() {
       .slice(0, 2)
       .toUpperCase() || "??";
 
-  const totalInvoiced = client.Invoice?.reduce(
-    (sum: any, inv: any) => sum + Number(inv.total),
-    0,
-  );
+  const totalInvoiced =
+    client.Invoice?.reduce((sum, inv) => sum + Number(inv.total), 0) ?? 0;
 
   return (
     <main className="w-full overflow-y-auto py-8 px-4 md:px-12">

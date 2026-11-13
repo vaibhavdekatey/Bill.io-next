@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getOrganizationIdForUser, isOrgAdminOrOwner, normalize } from "@/lib/utils/helperFunctions";
 
-export const GET = (req: Request, context: any) => withAuth(async (req, user, context) => {
-  const id = (await context.params).id;
+export const GET = withAuth<{ id: string }>(async (_req, user, context) => {
+  const { id } = await context.params;
   if (!id) {
     return NextResponse.json({ message: "Client ID is required" }, { status: 400 });
   }
@@ -30,10 +30,10 @@ export const GET = (req: Request, context: any) => withAuth(async (req, user, co
   }
 
   return NextResponse.json({ statusCode: 200, data: client, message: "Client fetched successfully", success: true }, { status: 200 });
-})(req, context);
+});
 
-export const PUT = (req: Request, context: any) => withAuth(async (req, user, context) => {
-  const id = (await context.params).id;
+export const PUT = withAuth<{ id: string }>(async (req, user, context) => {
+  const { id } = await context.params;
   if (!id) {
     return NextResponse.json({ message: "Client ID is required" }, { status: 400 });
   }
@@ -94,10 +94,10 @@ export const PUT = (req: Request, context: any) => withAuth(async (req, user, co
   });
   
   return NextResponse.json({ statusCode: 200, data: updated, message: "Client updated successfully", success: true }, { status: 200 });
-})(req, context);
+});
 
-export const DELETE = (req: Request, context: any) => withAuth(async (req, user, context) => {
-  const id = (await context.params).id;
+export const DELETE = withAuth<{ id: string }>(async (_req, user, context) => {
+  const { id } = await context.params;
   if (!id) {
     return NextResponse.json({ message: "Client ID is required", success: false }, { status: 400 });
   }
@@ -144,4 +144,4 @@ export const DELETE = (req: Request, context: any) => withAuth(async (req, user,
     where: { id },
   });
   return NextResponse.json({ statusCode: 200, data: null, message: "Client deleted successfully", success: true }, { status: 200 });
-})(req, context);
+});

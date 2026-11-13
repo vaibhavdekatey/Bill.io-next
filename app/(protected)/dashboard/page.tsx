@@ -36,8 +36,29 @@ const quickAccess = [
   },
 ];
 
+interface RecentClient {
+  id: string;
+  name: string;
+  email?: string | null;
+  companyName?: string | null;
+}
+
+interface DashboardStats {
+  clients: number;
+  invoices: number;
+  quotations: number;
+  projects: number;
+  recentClients: RecentClient[];
+}
+
 const Dashboard = () => {
-  const [stats, setStats] = useState<any>({ clients: 0, invoices: 0, quotations: 0, projects: 0, recentClients: [] });
+  const [stats, setStats] = useState<DashboardStats>({
+    clients: 0,
+    invoices: 0,
+    quotations: 0,
+    projects: 0,
+    recentClients: [],
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -111,7 +132,7 @@ const Dashboard = () => {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {stats.recentClients.map((client: any) => (
+                {stats.recentClients.map((client) => (
                   <Link href={`/clients/${client.id}`} key={client.id} className="group p-4 border border-white/5 hover:border-white/30 bg-neutral-800/10 rounded-xl transition-all duration-300 flex items-center gap-3.5">
                     <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#0060BF] to-[#003060] flex items-center justify-center text-sm font-medium shrink-0 border border-white/10 group-hover:border-white/30 transition-all">
                       {client.name.substring(0, 2).toUpperCase()}

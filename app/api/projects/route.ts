@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getOrganizationIdForUser } from "@/lib/utils/helperFunctions";
 
-export const GET = (req: Request, context: any) => withAuth(async (req, user, context) => {
+export const GET = withAuth(async (_req, user) => {
   const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
   if (!organizationId) {
     return NextResponse.json({ message: "Organization not found" }, { status: 401 });
@@ -22,4 +22,4 @@ export const GET = (req: Request, context: any) => withAuth(async (req, user, co
   });
 
   return NextResponse.json({ statusCode: 200, data: projects, message: "Projects fetched successfully", success: true }, { status: 200 });
-})(req, context);
+});

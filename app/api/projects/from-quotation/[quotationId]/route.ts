@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getOrganizationIdForUser } from "@/lib/utils/helperFunctions";
 
-export const POST = (req: Request, context: any) => withAuth(async (req, user, context) => {
+export const POST = withAuth<{ quotationId: string }>(async (req, user, context) => {
   const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
   if (!organizationId) {
     return NextResponse.json({ message: "Organization not found" }, { status: 401 });
@@ -30,7 +30,7 @@ export const POST = (req: Request, context: any) => withAuth(async (req, user, c
     return NextResponse.json({ message: "A project has already been created from this quotation" }, { status: 400 });
   }
 
-  const project = await prisma.$transaction(async (tx: any) => {
+  const project = await prisma.$transaction(async (tx) => {
     const newProject = await tx.project.create({
       data: {
         organizationId,
@@ -42,7 +42,7 @@ export const POST = (req: Request, context: any) => withAuth(async (req, user, c
         currency: quotation.currency || "USD",
         status: "ACTIVE",
         ProjectItem: {
-          create: quotation.QuotationItem.map((item: any) => ({
+          create: quotation.QuotationItem.map((item) => ({
             description: item.description,
             quantity: item.quantity,
             unitPrice: item.unitPrice,
@@ -64,4 +64,4 @@ export const POST = (req: Request, context: any) => withAuth(async (req, user, c
   });
 
   return NextResponse.json({ statusCode: 201, data: project, message: "Project created successfully", success: true }, { status: 201 });
-})(req, context);
+});

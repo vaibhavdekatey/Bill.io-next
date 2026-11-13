@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import PillLink from "@/components/PillLink";
 import { useEffect, useState } from "react";
 import api from "@/lib/axios";
+import type { ProjectSummary } from "@/types";
 
 type QuotationStatus = "DRAFT" | "SENT" | "ACCEPTED" | "REJECTED";
 
@@ -23,7 +24,7 @@ type Quotation = {
     name: string;
     companyName: string | null;
   } | null;
-  Project?: any[];
+  Project?: ProjectSummary[];
 };
 
 type Pagination = {
@@ -88,7 +89,7 @@ const Quotations = () => {
     try {
       await api.patch(`/quotations/${id}`, { status });
       setRefreshKey((k) => k + 1);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to update status", err);
     }
   };
@@ -106,7 +107,7 @@ const Quotations = () => {
       setIsDeleteModalOpen(false);
       setDeleteTargetId(null);
       setRefreshKey((k) => k + 1);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to delete quotation: ", err);
     } finally {
       setDeleting(false);

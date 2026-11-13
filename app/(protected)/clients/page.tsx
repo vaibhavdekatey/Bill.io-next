@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 ;
 import PillButton from "@/components/PillButton";
 import api from "@/lib/axios";
+import { getErrorMessage } from "@/lib/utils/errors";
+import type { AddressInput } from "@/types";
 
 type Client = {
   id: string;
@@ -13,10 +15,10 @@ type Client = {
   email: string | null;
   phoneNumber: string | null;
   taxId: string | null;
-  address: any;
-  Project?: any[];
-  Invoice?: any[];
-  Quotation?: any[];
+  address: AddressInput;
+  Project?: { id: string }[];
+  Invoice?: { id: string }[];
+  Quotation?: { id: string }[];
 };
 
 type ClientFormState = {
@@ -185,8 +187,8 @@ export default function Clients() {
       }
       setIsModalOpen(false);
       fetchClients();
-    } catch (err: any) {
-      setFormError(err.response?.data?.message || "Something went wrong");
+    } catch (err: unknown) {
+      setFormError(getErrorMessage(err));
     } finally {
       setSubmitting(false);
     }

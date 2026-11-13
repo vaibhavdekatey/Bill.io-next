@@ -1,9 +1,10 @@
 import { withAuth } from "@/lib/api-handler";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { getOrganizationIdForUser } from "@/lib/utils/helperFunctions";
 
-export const POST = (req: Request, context: any) => withAuth(async (req, user, context) => {
+export const POST = withAuth<{ id: string }>(async (_req, user, context) => {
   const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
   if (!organizationId) {
     return NextResponse.json({ message: "Organization not found" }, { status: 401 });
@@ -24,7 +25,7 @@ export const POST = (req: Request, context: any) => withAuth(async (req, user, c
   }
 
   const subtotal = project.ProjectItem.reduce(
-    (sum: number, item: any) => sum + Number(item.total),
+    (sum, item) => sum + Number(item.total),
     0,
   );
   const taxTotal = 0;
@@ -72,12 +73,14 @@ export const POST = (req: Request, context: any) => withAuth(async (req, user, c
       updatedAt: new Date(),
       issuerName: project.Organization?.name || "Organization",
       issuerCompany: project.Organization?.name || "",
-      issuerAddress: (project.Organization?.address as any) || {},
+      issuerAddress:
+        (project.Organization?.address as Prisma.InputJsonValue | null) || {},
       clientName: project.Client?.name || "",
       clientCompany: project.Client?.companyName || "",
-      clientAddress: (project.Client?.address as any) || {},
+      clientAddress:
+        (project.Client?.address as Prisma.InputJsonValue | null) || {},
       InvoiceItem: {
-        create: project.ProjectItem.map((item: any) => ({
+        create: project.ProjectItem.map((item) => ({
           description: item.description,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
@@ -88,4 +91,4 @@ export const POST = (req: Request, context: any) => withAuth(async (req, user, c
   });
 
   return NextResponse.json({ statusCode: 201, data: invoice, message: "Invoice generated", success: true }, { status: 201 });
-})(req, context);
+});

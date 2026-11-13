@@ -4,10 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { getOrganizationIdForUser } from "@/lib/utils/helperFunctions";
 
 // PATCH /api/team/[id] — update member role or title
-export const PATCH = (req: Request, context: any) =>
-  withAuth(async (req, user) => {
-    const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
-    const memberId = (await context.params).id;
+export const PATCH = withAuth<{ id: string }>(async (req, user, context) => {
+  const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
+  const memberId = (await context.params).id;
 
     const callerMember = await prisma.organizationMember.findFirst({
       where: { userId: user.userId, organizationId },
@@ -39,7 +38,7 @@ export const PATCH = (req: Request, context: any) =>
     }
 
     const body = await req.json();
-    const data: Record<string, any> = {};
+    const data: { role?: string; title?: string | null } = {};
 
     if (body.role && ["OWNER", "ADMIN", "MEMBER"].includes(body.role.toUpperCase())) {
       // Only an OWNER can promote someone to OWNER
@@ -65,13 +64,12 @@ export const PATCH = (req: Request, context: any) =>
       { success: true, data: updated, message: "Member updated successfully" },
       { status: 200 }
     );
-  })(req, context);
+  });
 
 // DELETE /api/team/[id] — remove a member or delete a pending invite
-export const DELETE = (req: Request, context: any) =>
-  withAuth(async (req, user) => {
-    const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
-    const id = (await context.params).id;
+export const DELETE = withAuth<{ id: string }>(async (_req, user, context) => {
+  const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
+  const id = (await context.params).id;
 
     const callerMember = await prisma.organizationMember.findFirst({
       where: { userId: user.userId, organizationId },
@@ -122,4 +120,4 @@ export const DELETE = (req: Request, context: any) =>
       { success: true, message: "Member removed from organization" },
       { status: 200 }
     );
-  })(req, context);
+  });

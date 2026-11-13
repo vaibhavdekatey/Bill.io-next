@@ -1,5 +1,5 @@
 import { withAuth } from "@/lib/api-handler";
-import { Prisma } from "@prisma/client";
+import { Prisma, QuotationStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -8,12 +8,14 @@ import {
   generateNextNumber,
   generateShareToken,
   getOrganizationIdForUser,
+  mapLineItemsForCreate,
   normalize,
   resolveClient,
 } from "@/lib/utils/helperFunctions";
 
-export const GET = (req: Request, context: any) =>
-  withAuth(async (req: Request, user: any, context: any) => {
+const VALID_QUOTATION_STATUSES = Object.values(QuotationStatus) as string[];
+
+export const GET = withAuth(async (req, user) => {
     const userId = user?.id || user?.userId;
     if (!userId) {
       return NextResponse.json(
@@ -64,9 +66,14 @@ export const GET = (req: Request, context: any) =>
     const limitNumber = Math.min(Math.max(Number(limit) || 6, 1), 100);
     const skip = (pageNumber - 1) * limitNumber;
 
+    const statusFilter =
+      status && status !== "ALL" && VALID_QUOTATION_STATUSES.includes(status)
+        ? (status as QuotationStatus)
+        : undefined;
+
     const where: Prisma.QuotationWhereInput = {
       organizationId,
-      ...(status && status !== "ALL" ? { status: status as any } : {}),
+      ...(statusFilter ? { status: statusFilter } : {}),
       ...(search
         ? {
             OR: [
@@ -170,10 +177,9 @@ export const GET = (req: Request, context: any) =>
       },
       { status: 200 }
     );
-  })(req, context);
+  });
 
-export const POST = (req: Request, context: any) =>
-  withAuth(async (req: Request, user: any, context: any) => {
+export const POST = withAuth(async (req, user) => {
     const userId = user?.id || user?.userId;
     if (!userId) {
       return NextResponse.json(
@@ -249,7 +255,8 @@ export const POST = (req: Request, context: any) =>
         issuerEmail: organization.email || currentUser?.email || null,
         issuerPhone: organization.phone || currentUser?.phoneNumber || null,
         issuerWebsite: organization.website || null,
-        issuerBankDetails: (organization.bankDetails as any) ?? undefined,
+        issuerBankDetails:
+          (organization.bankDetails as Prisma.InputJsonValue | null) ?? undefined,
         clientName,
         discount: discount || 0,
         discountRemark,
@@ -260,13 +267,7 @@ export const POST = (req: Request, context: any) =>
         notes: body.notes || null,
         terms: body.terms || null,
         QuotationItem: {
-          create: body.items.map((item: any) => ({
-            description: item.description.trim(),
-            quantity: Number(item.quantity),
-            unitPrice: Number(item.unitPrice),
-            taxPercent: Number(item.taxPercent) || 0,
-            total: Number(item.quantity) * Number(item.unitPrice),
-          })),
+          create: mapLineItemsForCreate(body.items),
         },
       },
       include: {
@@ -285,4 +286,4 @@ export const POST = (req: Request, context: any) =>
       },
       { status: 201 }
     );
-  })(req, context);
+  });

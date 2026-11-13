@@ -1,8 +1,21 @@
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
+import type { AddressInput, LineItemInput } from "@/types";
 import { ApiError } from "./ApiError";
 import crypto from "crypto";
 
 import { normalize } from "./calculations";
+
+export interface ResolveClientBody {
+  clientId?: string | null;
+  saveClient?: boolean;
+  clientName?: string | null;
+  clientCompany?: string | null;
+  clientEmail?: string | null;
+  clientPhone?: string | null;
+  clientTaxId?: string | null;
+  clientAddress?: AddressInput;
+}
 
 export * from "./calculations";
 
@@ -81,7 +94,10 @@ export const isOrgAdminOrOwner = async (
   return ["OWNER", "ADMIN"].includes(role);
 };
 
-export const resolveClient = async (organizationId: string, body: any) => {
+export const resolveClient = async (
+  organizationId: string,
+  body: ResolveClientBody
+) => {
   if (body.clientId) {
     const existingClient = await prisma.client.findFirst({
       where: {
@@ -152,12 +168,14 @@ export const resolveClient = async (organizationId: string, body: any) => {
       email,
       phoneNumber,
       taxId,
-      address: body.clientAddress ?? null,
+      address: (body.clientAddress ?? undefined) as
+        | Prisma.InputJsonValue
+        | undefined,
     },
   });
 };
 
-export const formatAddress = (addr: any) => {
+export const formatAddress = (addr: AddressInput) => {
   if (!addr) return "-";
   if (typeof addr === "string") return addr;
   if (typeof addr === "object") {
@@ -175,3 +193,16 @@ export const formatAddress = (addr: any) => {
   }
   return "-";
 };
+
+export const mapLineItemsForCreate = (items: LineItemInput[]) =>
+  items.map((item) => {
+    const quantity = Number(item.quantity);
+    const unitPrice = Number(item.unitPrice ?? item.rate ?? 0);
+    return {
+      description: item.description.trim(),
+      quantity,
+      unitPrice,
+      taxPercent: Number(item.taxPercent) || 0,
+      total: quantity * unitPrice,
+    };
+  });

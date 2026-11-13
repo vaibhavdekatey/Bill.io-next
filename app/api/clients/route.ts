@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getOrganizationIdForUser, normalize } from "@/lib/utils/helperFunctions";
 
-export const GET = (req: Request, context: any) => withAuth(async (req, user, context) => {
+export const GET = withAuth(async (_req, user) => {
   const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
   if (!organizationId) {
     return NextResponse.json({ message: "Organization not found for user" }, { status: 404 });
@@ -22,9 +22,9 @@ export const GET = (req: Request, context: any) => withAuth(async (req, user, co
   });
 
   return NextResponse.json({ statusCode: 200, data: clients, message: "Clients fetched Successfullly", success: true }, { status: 200 });
-})(req, context);
+});
 
-export const POST = (req: Request, context: any) => withAuth(async (req, user, context) => {
+export const POST = withAuth(async (req, user) => {
   const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
   if (!organizationId) {
     return NextResponse.json({ message: "Organization not found for user" }, { status: 404 });
@@ -69,4 +69,4 @@ export const POST = (req: Request, context: any) => withAuth(async (req, user, c
   });
 
   return NextResponse.json({ statusCode: 200, data: client, message: "Clients fetched Successfullly", success: true }, { status: 200 });
-})(req, context);
+});

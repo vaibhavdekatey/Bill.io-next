@@ -3,8 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 // POST /api/team/join — accept invite token and join organization
-export const POST = (req: Request, context: any) =>
-  withAuth(async (req, user) => {
+export const POST = withAuth(async (req, user) => {
     const body = await req.json();
     const token = typeof body.token === "string" ? body.token.trim() : "";
 
@@ -76,4 +75,4 @@ export const POST = (req: Request, context: any) =>
       },
       { status: 200 }
     );
-  })(req, context);
+  });

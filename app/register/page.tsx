@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import CustomGoogleButton from "@/components/CustomGoogleButton";
 import LoadingScreen from "@/components/LoadingScreen";
+import { getErrorMessage } from "@/lib/utils/errors";
 
 const Register = () => {
   const { register, user, loading: authLoading, onBoardingComplete } = useAuth();
@@ -43,8 +44,8 @@ const Register = () => {
       setLoading(true);
       await register(name, email, password, phoneNumber.trim() || undefined);
       router.push(onBoardingComplete ? "/dashboard" : "/onboarding");
-    } catch (error: any) {
-      setError(error.response?.data?.message || "Registration Failed");
+    } catch (error: unknown) {
+      setError(getErrorMessage(error, "Registration Failed"));
       setLoading(false);
     }
   };

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/axios";
 import Link from "next/link";
+import { getErrorMessage } from "@/lib/utils/errors";
 
 export default function InviteAcceptPage({ params }: { params: Promise<{ token: string }> }) {
   const resolvedParams = use(params);
@@ -55,9 +56,9 @@ export default function InviteAcceptPage({ params }: { params: Promise<{ token: 
       setTimeout(() => {
         router.push("/dashboard");
       }, 1500);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Join failed:", err);
-      setError(err?.response?.data?.message || "Failed to join organization with this link.");
+      setError(getErrorMessage(err, "Failed to join organization with this link."));
     } finally {
       setJoining(false);
     }

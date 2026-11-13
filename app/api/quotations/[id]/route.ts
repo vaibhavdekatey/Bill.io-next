@@ -6,12 +6,12 @@ import {
   generateShareToken,
   getOrganizationIdForUser,
   isOrgAdminOrOwner,
+  mapLineItemsForCreate,
   normalize,
   resolveClient,
 } from "@/lib/utils/helperFunctions";
 
-export const GET = (req: Request, context: any) =>
-  withAuth(async (req: Request, user: any, context: any) => {
+export const GET = withAuth<{ id: string }>(async (_req, user, context) => {
     const userId = user?.id || user?.userId;
     if (!userId) {
       return NextResponse.json(
@@ -69,10 +69,9 @@ export const GET = (req: Request, context: any) =>
       },
       { status: 200 }
     );
-  })(req, context);
+  });
 
-export const PUT = (req: Request, context: any) =>
-  withAuth(async (req: Request, user: any, context: any) => {
+export const PUT = withAuth<{ id: string }>(async (req, user, context) => {
     const userId = user?.id || user?.userId;
     if (!userId) {
       return NextResponse.json(
@@ -127,7 +126,7 @@ export const PUT = (req: Request, context: any) =>
     const items = body.items || quotation.QuotationItem;
     const { subtotal, taxTotal, total } = calculateTotals(items, discount);
 
-    const updatedQuotation = await prisma.$transaction(async (tx: any) => {
+    const updatedQuotation = await prisma.$transaction(async (tx) => {
       if (body.items) {
         await tx.quotationItem.deleteMany({
           where: { quotationId: id },
@@ -162,13 +161,7 @@ export const PUT = (req: Request, context: any) =>
           ...(body.items
             ? {
                 QuotationItem: {
-                  create: body.items.map((item: any) => ({
-                    description: item.description.trim(),
-                    quantity: Number(item.quantity),
-                    unitPrice: Number(item.unitPrice),
-                    taxPercent: Number(item.taxPercent) || 0,
-                    total: Number(item.quantity) * Number(item.unitPrice),
-                  })),
+                  create: mapLineItemsForCreate(body.items),
                 },
               }
             : {}),
@@ -189,10 +182,9 @@ export const PUT = (req: Request, context: any) =>
       },
       { status: 200 }
     );
-  })(req, context);
+  });
 
-export const PATCH = (req: Request, context: any) =>
-  withAuth(async (req: Request, user: any, context: any) => {
+export const PATCH = withAuth<{ id: string }>(async (req, user, context) => {
     const userId = user?.id || user?.userId;
     if (!userId) {
       return NextResponse.json(
@@ -254,10 +246,9 @@ export const PATCH = (req: Request, context: any) =>
       },
       { status: 200 }
     );
-  })(req, context);
+  });
 
-export const DELETE = (req: Request, context: any) =>
-  withAuth(async (req: Request, user: any, context: any) => {
+export const DELETE = withAuth<{ id: string }>(async (_req, user, context) => {
     const userId = user?.id || user?.userId;
     if (!userId) {
       return NextResponse.json(
@@ -324,4 +315,4 @@ export const DELETE = (req: Request, context: any) =>
       },
       { status: 200 }
     );
-  })(req, context);
+  });

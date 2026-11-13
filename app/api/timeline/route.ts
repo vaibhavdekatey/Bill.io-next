@@ -5,8 +5,7 @@ import { getOrganizationIdForUser } from "@/lib/utils/helperFunctions";
 import { formatCurrency } from "@/lib/utils/calculations";
 
 // GET /api/timeline — aggregate cashflow milestones, project deadlines, and activities
-export const GET = (req: Request, context: any) =>
-  withAuth(async (req, user) => {
+export const GET = withAuth(async (_req, user) => {
     const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
 
     const now = new Date();
@@ -161,4 +160,4 @@ export const GET = (req: Request, context: any) =>
       },
       { status: 200 }
     );
-  })(req, context);
+  });

@@ -2,7 +2,7 @@ import { withAuth } from "@/lib/api-handler";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getOrganizationIdForUser, isOrgAdminOrOwner } from "@/lib/utils/helperFunctions";
-import { v2 as cloudinary } from "cloudinary";
+import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -34,8 +34,7 @@ const extractPublicId = (url: string) => {
   }
 };
 
-export const POST = (req: Request, context: any) =>
-  withAuth(async (req, user, context) => {
+export const POST = withAuth(async (req, user) => {
     const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
     if (!organizationId) {
       return NextResponse.json(
@@ -82,15 +81,17 @@ export const POST = (req: Request, context: any) =>
     const buffer = Buffer.from(bytes);
 
     try {
-      const uploadResponse: any = await new Promise((resolve, reject) => {
-        const folderName = process.env.CLOUDINARY_FOLDER || "bill.io/logos";
-        cloudinary.uploader
-          .upload_stream({ folder: folderName }, (error, result) => {
-            if (error) reject(error);
-            else resolve(result);
-          })
-          .end(buffer);
-      });
+      const uploadResponse = await new Promise<UploadApiResponse>(
+        (resolve, reject) => {
+          const folderName = process.env.CLOUDINARY_FOLDER || "bill.io/logos";
+          cloudinary.uploader
+            .upload_stream({ folder: folderName }, (error, result) => {
+              if (error || !result) reject(error ?? new Error("Upload failed"));
+              else resolve(result);
+            })
+            .end(buffer);
+        }
+      );
 
       const logoUrl = uploadResponse.secure_url;
 
@@ -115,10 +116,9 @@ export const POST = (req: Request, context: any) =>
         { status: 500 },
       );
     }
-  })(req, context);
+  });
 
-export const PUT = (req: Request, context: any) =>
-  withAuth(async (req, user, context) => {
+export const PUT = withAuth(async (req, user) => {
     const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
     if (!organizationId) {
       return NextResponse.json(
@@ -170,10 +170,9 @@ export const PUT = (req: Request, context: any) =>
       },
       { status: 200 },
     );
-  })(req, context);
+  });
 
-export const DELETE = (req: Request, context: any) =>
-  withAuth(async (req, user, context) => {
+export const DELETE = withAuth(async (_req, user) => {
     const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
     if (!organizationId) {
       return NextResponse.json(
@@ -220,4 +219,4 @@ export const DELETE = (req: Request, context: any) =>
       },
       { status: 200 },
     );
-  })(req, context);
+  });

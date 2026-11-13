@@ -37,10 +37,19 @@ const formatDate = (dateStr: string) => {
   };
 };
 
+type TimelineFilter = "ALL" | "INVOICE" | "PROJECT" | "QUOTATION";
+
+const TIMELINE_FILTERS: { key: TimelineFilter; label: string }[] = [
+  { key: "ALL", label: "All Milestones" },
+  { key: "INVOICE", label: "Invoices & Payments" },
+  { key: "QUOTATION", label: "Quotations" },
+  { key: "PROJECT", label: "Active Projects" },
+];
+
 export default function TimelinePage() {
   const [activities, setActivities] = useState<TimelineActivity[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
-  const [activeFilter, setActiveFilter] = useState<"ALL" | "INVOICE" | "PROJECT" | "QUOTATION">("ALL");
+  const [activeFilter, setActiveFilter] = useState<TimelineFilter>("ALL");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -102,15 +111,10 @@ export default function TimelinePage() {
 
         {/* Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          {[
-            { key: "ALL", label: "All Milestones" },
-            { key: "INVOICE", label: "Invoices & Payments" },
-            { key: "QUOTATION", label: "Quotations" },
-            { key: "PROJECT", label: "Active Projects" },
-          ].map((tab) => (
+          {TIMELINE_FILTERS.map((tab) => (
             <button
               key={tab.key}
-              onClick={() => setActiveFilter(tab.key as any)}
+              onClick={() => setActiveFilter(tab.key)}
               className={`px-4 py-2 rounded-full text-xs font-light transition-colors whitespace-nowrap cursor-pointer ${
                 activeFilter === tab.key
                   ? "bg-white text-black"

@@ -7,6 +7,7 @@ import BillPDF, { PDFDocumentData } from "@/components/BillPDF";
 import { formatCurrency } from "@/lib/utils/calculations";
 import { Download, Printer, CheckCircle, Clock, AlertCircle, Building, Copy, Check } from "lucide-react";
 import { DocumentSkeleton } from "@/components/Skeleton";
+import type { InvoiceDetail } from "@/types";
 
 export default function PublicInvoicePage({
   params,
@@ -16,7 +17,7 @@ export default function PublicInvoicePage({
   const resolvedParams = use(params);
   const token = resolvedParams.token;
 
-  const [invoice, setInvoice] = useState<any>(null);
+  const [invoice, setInvoice] = useState<InvoiceDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -78,8 +79,8 @@ export default function PublicInvoicePage({
         clientPhone: invoice.clientPhone,
         notes: invoice.notes,
         terms: invoice.terms,
-        bankDetails: (invoice.issuerBankDetails as any) || (invoice.Organization as any)?.bankDetails,
-        items: invoice.InvoiceItem.map((item: any) => ({
+        bankDetails: invoice.issuerBankDetails || invoice.Organization?.bankDetails,
+        items: invoice.InvoiceItem.map((item) => ({
           id: item.id,
           description: item.description,
           quantity: Number(item.quantity),
@@ -120,7 +121,7 @@ export default function PublicInvoicePage({
     }
   };
 
-  const bankDetails = (invoice?.issuerBankDetails as any) || (invoice?.Organization as any)?.bankDetails;
+  const bankDetails = invoice?.issuerBankDetails || invoice?.Organization?.bankDetails;
 
   const isOverdue =
     invoice?.status === "SENT" && invoice?.dueDate && new Date(invoice.dueDate) < new Date();
@@ -287,7 +288,7 @@ export default function PublicInvoicePage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-900 text-xs font-light">
-                  {invoice.InvoiceItem.map((item: any) => (
+                  {invoice.InvoiceItem.map((item) => (
                     <tr key={item.id} className="text-neutral-300 hover:bg-neutral-900/30">
                       <td className="py-3.5 px-2 text-white font-normal">{item.description}</td>
                       <td className="py-3.5 px-2 text-right">{Number(item.quantity)}</td>
@@ -380,7 +381,7 @@ export default function PublicInvoicePage({
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-white">{bankDetails.accountNumber}</span>
                       <button
-                        onClick={() => copyToClipboard(bankDetails.accountNumber, "acc")}
+                        onClick={() => copyToClipboard(bankDetails.accountNumber || "", "acc")}
                         className="text-neutral-500 hover:text-white transition-colors cursor-pointer"
                         title="Copy Account Number"
                       >
@@ -396,7 +397,7 @@ export default function PublicInvoicePage({
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-white">{bankDetails.ifscSwift}</span>
                       <button
-                        onClick={() => copyToClipboard(bankDetails.ifscSwift, "ifsc")}
+                        onClick={() => copyToClipboard(bankDetails.ifscSwift || "", "ifsc")}
                         className="text-neutral-500 hover:text-white transition-colors cursor-pointer"
                         title="Copy IFSC / SWIFT"
                       >
@@ -412,7 +413,7 @@ export default function PublicInvoicePage({
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-white">{bankDetails.upiId}</span>
                       <button
-                        onClick={() => copyToClipboard(bankDetails.upiId, "upi")}
+                        onClick={() => copyToClipboard(bankDetails.upiId || "", "upi")}
                         className="text-neutral-500 hover:text-white transition-colors cursor-pointer"
                         title="Copy UPI ID"
                       >

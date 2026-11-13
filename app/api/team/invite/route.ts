@@ -5,8 +5,7 @@ import { getOrganizationIdForUser } from "@/lib/utils/helperFunctions";
 import crypto from "crypto";
 
 // POST /api/team/invite — invite a teammate by email
-export const POST = (req: Request, context: any) =>
-  withAuth(async (req, user) => {
+export const POST = withAuth(async (req, user) => {
     const organizationId = user.orgId || await getOrganizationIdForUser(user.userId);
 
     // Verify caller has permissions (OWNER or ADMIN)
@@ -87,7 +86,7 @@ export const POST = (req: Request, context: any) =>
       },
       { status: 201 }
     );
-  })(req, context);
+  });
 
 // GET /api/team/invite?token=xyz — public preview of invite details
 export async function GET(req: Request) {

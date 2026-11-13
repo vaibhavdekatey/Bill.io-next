@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import api from "@/lib/axios";
 import LoadingScreen from "@/components/LoadingScreen";
+import { getErrorMessage } from "@/lib/utils/errors";
 
 type AccountType = "freelancer" | "agency";
 
@@ -120,8 +121,8 @@ const Onboarding = () => {
         address: address ? { address } : undefined,
       });
       setStep(3);
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Something went wrong");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }

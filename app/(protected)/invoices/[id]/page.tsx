@@ -12,47 +12,8 @@ import type { PDFDocumentData } from "@/components/BillPDF";
 import PillButton from "@/components/PillButton";
 import { Share2, Check } from "lucide-react";
 import { DocumentSkeleton } from "@/components/Skeleton";
-
-type InvoiceStatus = "DRAFT" | "SENT" | "PAID" | "CANCELLED" | "OVERDUE";
-
-type InvoiceItem = {
-  id: string;
-  description: string;
-  quantity: number;
-  unitPrice: number;
-  total: number;
-};
-
-type InvoiceDetail = {
-  id: string;
-  number: string;
-  shareToken?: string | null;
-  status: InvoiceStatus;
-  currency: string;
-  issueDate: string;
-  dueDate: string | null;
-  subtotal: number;
-  taxTotal: number;
-  discount: number;
-  discountRemark?: string | null;
-  total: number;
-  issuerName: string;
-  issuerCompany: string;
-  issuerAddress: any;
-  issuerEmail?: string | null;
-  issuerPhone?: string | null;
-  issuerWebsite?: string | null;
-  issuerBankDetails?: any;
-  Organization?: any;
-  clientName: string;
-  clientCompany: string | null;
-  clientAddress: any;
-  clientEmail?: string | null;
-  clientPhone?: string | null;
-  notes?: string | null;
-  terms?: string | null;
-  InvoiceItem: InvoiceItem[];
-};
+import { getErrorMessage } from "@/lib/utils/errors";
+import type { AddressInput, InvoiceDetail, InvoiceStatusType as InvoiceStatus } from "@/types";
 
 const STATUS_STYLES: Record<string, string> = {
   PAID: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
@@ -106,11 +67,9 @@ export default function Invoice() {
         setError(null);
         const res = await api.get(`/invoices/${id}`);
         setInvoice(res.data.data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Failed to fetch invoice:", err);
-        setError(
-          err.response?.data?.message || "Failed to load invoice details",
-        );
+        setError(getErrorMessage(err, "Failed to load invoice details"));
       } finally {
         setLoading(false);
       }
@@ -121,7 +80,7 @@ export default function Invoice() {
     }
   }, [id]);
 
-  const formatAddress = (addr: any) => {
+  const formatAddress = (addr: AddressInput) => {
     if (!addr) return "-";
     if (typeof addr === "string") return addr;
     if (typeof addr === "object") {
@@ -153,11 +112,11 @@ export default function Invoice() {
         currency: invoice.currency,
         issueDate: invoice.issueDate,
         dueDate: invoice.dueDate,
-        subtotal: invoice.subtotal,
-        taxTotal: invoice.taxTotal,
-        discount: invoice.discount,
+        subtotal: Number(invoice.subtotal),
+        taxTotal: Number(invoice.taxTotal),
+        discount: Number(invoice.discount),
         discountRemark: invoice.discountRemark,
-        total: invoice.total,
+        total: Number(invoice.total),
         issuerName: invoice.issuerName,
         issuerCompany: invoice.issuerCompany,
         issuerAddress: invoice.issuerAddress,
@@ -171,12 +130,19 @@ export default function Invoice() {
         clientPhone: invoice.clientPhone,
         notes: invoice.notes,
         terms: invoice.terms,
-        bankDetails: (invoice.issuerBankDetails as any) || (invoice.Organization as any)?.bankDetails || (organization?.Organization as any)?.bankDetails,
-        items: invoice.InvoiceItem,
-        logoUrl:
-          organization?.Organization?.logoUrl || (organization as any)?.logoUrl,
-        organizationName:
-          organization?.Organization?.name || (organization as any)?.name,
+        bankDetails:
+          invoice.issuerBankDetails ||
+          invoice.Organization?.bankDetails ||
+          organization?.Organization?.bankDetails,
+        items: invoice.InvoiceItem.map((item) => ({
+          id: item.id,
+          description: item.description,
+          quantity: Number(item.quantity),
+          unitPrice: Number(item.unitPrice),
+          total: Number(item.total),
+        })),
+        logoUrl: organization?.Organization?.logoUrl,
+        organizationName: organization?.Organization?.name,
       }
     : null;
 
@@ -249,9 +215,9 @@ export default function Invoice() {
 
   const parsedIssuerAddress = formatAddress(invoice.issuerAddress);
   const bankDetails =
-    (invoice.issuerBankDetails as any) ||
-    (invoice.Organization as any)?.bankDetails ||
-    (organization?.Organization as any)?.bankDetails;
+    invoice.issuerBankDetails ||
+    invoice.Organization?.bankDetails ||
+    organization?.Organization?.bankDetails;
 
   return (
     <main className="w-full overflow-y-auto py-8 px-4 md:px-12">
@@ -312,9 +278,9 @@ export default function Invoice() {
               Edit
             </button>
 
-            {(invoice as any).Project && (
+            {invoice.Project && (
               <button
-                onClick={() => router.push(`/projects/${(invoice as any).Project.id}`)}
+                onClick={() => router.push(`/projects/${invoice.Project!.id}`)}
                 className="text-indigo-400 hover:text-indigo-300 text-sm border border-indigo-500/30 bg-indigo-500/10 px-5 py-2.5 rounded-full hover:border-indigo-500/50 transition-all cursor-pointer font-medium"
               >
                 View Project

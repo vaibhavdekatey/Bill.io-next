@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 ;
 import api from "@/lib/axios";
 import PillLink from "@/components/PillLink";
+import type { ProjectSummary } from "@/types";
 
 type InvoiceStatus = "DRAFT" | "SENT" | "PAID" | "CANCELLED" | "OVERDUE";
 
@@ -19,7 +20,7 @@ type Invoice = {
   clientName: string;
   clientCompany: string | null;
   Client?: { name: string; companyName: string | null };
-  Project?: any;
+  Project?: ProjectSummary | null;
 };
 
 type Pagination = {
@@ -96,7 +97,7 @@ const Invoices = () => {
       await api.patch(`/invoices/${id}`, { status });
       setPage(page);
       setRefreshKey((k) => k + 1);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to update the status of the invoice", err);
     }
   };
@@ -114,7 +115,7 @@ const Invoices = () => {
       setIsDeleteModalOpen(false);
       setDeleteTargetId(null);
       setRefreshKey((k) => k + 1);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to delete invoice: ", err);
     } finally {
       setDeleting(false);

@@ -1,4 +1,3 @@
-import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 
@@ -15,8 +14,7 @@ const prismaClientSingleton = () => {
     );
   }
 
-  const pool = new Pool({ connectionString: url });
-  const adapter = new PrismaPg(pool as any);
+  const adapter = new PrismaPg({ connectionString: url });
   return new PrismaClient({ adapter });
 };
 

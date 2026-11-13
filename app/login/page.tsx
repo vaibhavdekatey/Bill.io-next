@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import CustomGoogleButton from "@/components/CustomGoogleButton";
 import LoadingScreen from "@/components/LoadingScreen";
+import { getErrorMessage } from "@/lib/utils/errors";
 
 const Login = () => {
   const { login, user, loading: authLoading, onBoardingComplete } = useAuth();
@@ -33,8 +34,8 @@ const Login = () => {
       const result = await login(email, password);
       console.log(result);
       router.push(result.onBoardingComplete ? "/dashboard" : "/onboarding");
-    } catch (error: any) {
-      setError(error.response?.data?.message || "Login Failed");
+    } catch (error: unknown) {
+      setError(getErrorMessage(error, "Login Failed"));
       setLoading(false);
     }
   };
