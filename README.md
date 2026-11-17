@@ -1,104 +1,235 @@
 <div align="center">
-  <img src="public/bill.io_full.svg" alt="Bill.io Logo" width="300" />
+  <img src="public/bill.io_full.svg" alt="Bill.io Logo" width="280" />
 </div>
 
 <h1 align="center">Bill.io</h1>
 
 <p align="center">
-  <strong>The Simplest Way to Quote and Invoice Your Clients.</strong>
+  <strong>Self-hosted quoting, project tracking, and invoicing for freelancers, agencies, and small studios.</strong>
 </p>
 
 <p align="center">
-  Bill.io is the all-in-one platform built specifically for freelancers, agencies, and independent contractors. Seamlessly manage clients, create professional quotations, and automate your invoicing so you can focus on the work that actually matters.
+  Built with Next.js 16 (App Router), PostgreSQL + Prisma, NextAuth.js v5, Tailwind CSS v4, and client-side PDF rendering.
 </p>
 
 ---
 
-## ✨ Features
+## Features
 
-- **Client Management:** Easily store and track all your client details, organizations, and contact information.
-- **Quotations:** Create and send beautiful, itemized quotations.
-- **Invoicing:** Convert quotations into projects, or generate professional invoices instantly.
-- **PDF Generation:** Export your invoices and quotes directly to pixel-perfect PDFs.
-- **Responsive Design:** A beautifully crafted dark-mode UI that scales perfectly across desktops, tablets, and mobile devices.
-- **Secure Authentication:** Passwordless Google OAuth support alongside secure credential logins.
+- **Clients & Workspaces:** Manage clients, billing addresses, tax IDs/GSTINs, and multi-member organizations (`OWNER`, `ADMIN`, `MEMBER`) with invite links.
+- **Quotations & Projects:** Create itemized quotations with tax rates and discounts, convert accepted quotes into projects, and sync project deliverables.
+- **Invoicing & Share Links:** Generate invoices from scratch or directly from projects, track statuses (`Draft`, `Sent`, `Paid`, `Overdue`), and share read-only client links (`/view/invoice/[token]` and `/view/quotation/[token]`).
+- **PDF Export:** Render and download/print PDFs directly in the browser via `@react-pdf/renderer`.
+- **Dashboard & Timeline:** Track revenue, pending/overdue invoices, expiring quotes, and upcoming project milestones.
+- **Flexible Authentication:** Email/password login (`bcrypt` + NextAuth Credentials) with optional Google OAuth.
 
-## 🛠 Tech Stack
+---
 
-- **Framework:** [Next.js 16](https://nextjs.org/) (App Router)
-- **Styling:** [Tailwind CSS v4](https://tailwindcss.com/)
-- **Database:** [Neon Serverless Postgres](https://neon.tech/)
-- **ORM:** [Prisma](https://www.prisma.io/) (with Serverless/Edge adapters)
-- **Authentication:** [NextAuth.js v5](https://authjs.dev/) (Auth.js)
-- **PDF Generation:** [@react-pdf/renderer](https://react-pdf.org/)
-- **Animations:** [Tw-animate-css](https://github.com/) & [React Three Fiber](https://docs.pmnd.rs/react-three-fiber/)
+## Self-Hosting Architecture
 
-## 🚀 Getting Started
+Although Bill.io can be deployed to managed cloud platforms (Vercel, Neon, Cloudinary), it is built on standard self-hostable primitives:
 
-### Prerequisites
-Make sure you have [Node.js](https://nodejs.org/) (v18 or higher) and `npm` installed on your machine.
+- **Database:** Uses `@prisma/adapter-pg` (`lib/prisma.ts`) with standard PostgreSQL connection strings — **any self-hosted PostgreSQL 15+ instance works out of the box** without Neon-specific code changes.
+- **App Runtime:** Standard Node.js Next.js server (`next build` + `next start`).
+- **Optional External Services:**
+  - **Google OAuth** is optional. If omitted, users can still register and sign in with email and password.
+  - **Cloudinary** is optional. It is only used when uploading or removing organization logos from the Profile page (`app/api/organization/logo/route.ts`).
 
-### 1. Clone the repository
+---
+
+## Prerequisites
+
+- **Node.js** `20.x` LTS or newer (`npm` included)
+- **PostgreSQL** `15+` (local service, Docker container, or remote Postgres server)
+- **OpenSSL** (for generating session secrets)
+- **Optional:** Google Cloud OAuth credentials (for "Sign in with Google") and/or a Cloudinary account (for organization logo uploads)
+
+---
+
+## 1. Clone & Install
+
 ```bash
-git clone https://github.com/your-username/bill.io.git
+git clone <your-repo-url> bill.io
 cd bill.io
-```
-
-### 2. Install dependencies
-```bash
 npm install
 ```
 
-### 3. Setup Environment Variables
-Create a `.env` file in the root of the project and add the following variables. See `.env.example` if available.
+> `postinstall` automatically runs `prisma generate` to build the Prisma Client.
 
-```env
-# Database
-DATABASE_URL="postgresql://user:password@host/neondb?sslmode=require"
+---
 
-# NextAuth Configuration
-AUTH_SECRET="your-super-secret-auth-key"
-JWT_ACCESS_SECRET="your-access-secret"
-JWT_REFRESH_SECRET="your-refresh-secret"
+## 2. Provision PostgreSQL
 
-# OAuth (Google)
-GOOGLE_CLIENT_ID="your-google-client-id"
-GOOGLE_CLIENT_SECRET="your-google-client-secret"
-NEXT_PUBLIC_GOOGLE_CLIENT_ID="your-google-client-id"
+If you already have a PostgreSQL server, create a database and user for Bill.io and note the connection string.
 
-# CORS / Origin
-CORS_ORIGIN="http://localhost:3000"
+To spin up a local PostgreSQL 16 container with persistent storage:
+
+```bash
+docker run -d \
+  --name billio-postgres \
+  -e POSTGRES_USER=billio \
+  -e POSTGRES_PASSWORD=change_me_strong_password \
+  -e POSTGRES_DB=billio \
+  -p 5432:5432 \
+  -v billio_pgdata:/var/lib/postgresql/data \
+  --restart unless-stopped \
+  postgres:16-alpine
 ```
 
-### 4. Setup the Database
-Since this project uses Neon DB and Prisma's serverless edge driver, ensure your `DATABASE_URL` is configured correctly.
+Your `DATABASE_URL` will be:
 
-To push the database schema and migrations to your Neon database, run:
+```env
+DATABASE_URL="postgresql://billio:change_me_strong_password@localhost:5432/billio"
+```
+
+---
+
+## 3. Configure Environment Variables
+
+Copy the example file and edit `.env`:
+
+```bash
+cp .env.example .env
+```
+
+Generate a strong `AUTH_SECRET`:
+
+```bash
+openssl rand -base64 32
+```
+
+### Environment Reference
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | **Yes** | PostgreSQL connection string (e.g. `postgresql://user:pass@host:5432/billio`). Add `?sslmode=require` if connecting over TLS to a remote DB. |
+| `AUTH_SECRET` | **Yes** | Secret used by NextAuth.js v5 to sign/encrypt session tokens. |
+| `AUTH_TRUST_HOST` | **Prod / Proxy** | Set to `true` when running behind a reverse proxy (Nginx, Caddy, Traefik) or custom domain. |
+| `AUTH_URL` | **Prod / Proxy** | Public base URL of your instance (e.g. `https://billing.yourdomain.com`). |
+| `GOOGLE_CLIENT_ID` | Optional | Google OAuth Client ID (server-side NextAuth provider). |
+| `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth Client Secret. |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Optional | Same Google OAuth Client ID exposed to the client sign-in button. |
+| `CLOUDINARY_CLOUD_NAME` | Optional | Cloudinary cloud name for organization logo uploads. |
+| `CLOUDINARY_API_KEY` | Optional | Cloudinary API key. |
+| `CLOUDINARY_API_SECRET` | Optional | Cloudinary API secret. |
+| `CLOUDINARY_FOLDER` | Optional | Upload folder in Cloudinary (defaults to `bill.io/logos`). |
+
+> **Google OAuth Redirect URI:** If enabling Google login, add `https://billing.yourdomain.com/api/auth/callback/google` (or `http://localhost:3000/api/auth/callback/google` locally) to **Authorized redirect URIs** in Google Cloud Console.
+
+---
+
+## 4. Run Database Migrations
+
+Apply the Prisma migrations to initialize your database schema:
+
 ```bash
 npx prisma migrate deploy
 ```
 
-### 5. Run the Development Server
+*(Optional)* Verify the connection or inspect tables with:
+
+```bash
+npx prisma studio
+```
+
+---
+
+## 5. Build & Run
+
+### Development
+
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to see the result.
+Visit [http://localhost:3000](http://localhost:3000).
 
-## 🗄️ Database Architecture (Prisma)
+### Production (Self-Hosted)
 
-Bill.io utilizes Prisma to interact with a Serverless PostgreSQL database hosted on Neon. The database schema encompasses:
-- `User` & `AuthAccount`: Handles multiple providers (Credentials, Google).
-- `Organization` & `OrganizationMember`: Supports multi-tenant workspaces.
-- `Client`: Stores metadata for organizations being billed.
-- `Project`, `Quotation`, & `Invoice`: Core entities tracking financials and line-items.
+```bash
+npm run build
+npm run start
+```
 
-## 🎨 UI/UX
-
-This project features a meticulously crafted dark theme, using custom fonts (Geist & Lexend), fluid layouts, horizontal-scrolling data tables for mobile compatibility, and rich micro-interactions on buttons and navigation elements.
+By default, Next.js listens on port `3000` (`PORT=3000 npm run start` to override).
 
 ---
 
-<p align="center">
-  Built with ❤️ for independent creators.
-</p>
+## Running Behind a Reverse Proxy (Recommended for Production)
+
+When self-hosting on a VPS or home server, run Bill.io behind **Caddy** or **Nginx** for automatic HTTPS, and ensure `.env` includes:
+
+```env
+AUTH_TRUST_HOST="true"
+AUTH_URL="https://billing.yourdomain.com"
+```
+
+### Example: Caddyfile
+
+```caddy
+billing.yourdomain.com {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+### Example: systemd Service (`/etc/systemd/system/billio.service`)
+
+```ini
+[Unit]
+Description=Bill.io Next.js Server
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/opt/bill.io
+EnvironmentFile=/opt/bill.io/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm run start
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and start the service:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now billio
+```
+
+---
+
+## Maintenance & Backups
+
+### Upgrading
+
+```bash
+git pull
+npm ci
+npx prisma migrate deploy
+npm run build
+sudo systemctl restart billio
+```
+
+### Database Backups
+
+Back up your PostgreSQL database regularly using `pg_dump`:
+
+```bash
+pg_dump "$DATABASE_URL" -Fc -f "billio-$(date +%F).dump"
+```
+
+---
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start development server with Turbopack |
+| `npm run build` | Build production bundle |
+| `npm run start` | Start production server |
+| `npm run lint` | Run ESLint across the project |
+| `npm test` | Run unit tests (`tsx --env-file=.env --test tests/**/*.test.ts`) |
