@@ -81,13 +81,13 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       {/* Mobile backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm"
+          className="motion-backdrop-in fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm"
           onClick={onClose}
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:left-0 lg:translate-x-0 w-[300px] shrink-0 flex flex-col py-4 px-6 h-screen border-r border-neutral-800/60 bg-neutral-950 justify-between overflow-y-auto ${
+        className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:sticky lg:top-0 lg:left-0 lg:translate-x-0 w-[300px] shrink-0 flex flex-col py-4 px-6 h-screen border-r border-neutral-800/60 bg-neutral-950 justify-between overflow-y-auto ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -96,7 +96,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             <Link
               href="/dashboard"
               onClick={onClose}
-              className="w-18 h-fit block"
+              className="w-18 h-fit block transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:opacity-90 active:scale-[0.97]"
               aria-label="Go to Dashboard"
             >
               <img
@@ -109,7 +109,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               type="button"
               onClick={onClose}
               aria-label="Close navigation menu"
-              className="lg:hidden p-1.5 rounded-md text-neutral-400 hover:text-white hover:bg-neutral-900 transition-colors cursor-pointer"
+              className="lg:hidden p-1.5 rounded-md text-neutral-400 hover:text-white hover:bg-neutral-900 active:scale-[0.92] active:duration-75 touch-manipulation transition-[color,background-color,transform] duration-200 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -117,7 +117,10 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
           <div className="border-b border-neutral-800/60" />
 
-          <nav className="w-full flex flex-col mt-7 gap-5" aria-label="Main navigation">
+          <nav
+            className="w-full flex flex-col mt-7 gap-5"
+            aria-label="Main navigation"
+          >
             {Object.entries(workspaceNav).map(([heading, items]) => (
               <div className="flex flex-col gap-0.5" key={heading}>
                 <h3 className="uppercase text-xs tracking-widest text-neutral-500 font-normal mb-1.5">
@@ -133,13 +136,13 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                       href={item.href}
                       key={item.href}
                       onClick={onClose}
-                      className={`flex flex-row items-center justify-start font-light gap-3 p-2 rounded-md cursor-pointer duration-200 transition-colors ease-in-out ${
+                      className={`group flex flex-row items-center justify-start font-light gap-3 p-2 rounded-md cursor-pointer select-none touch-manipulation transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] active:duration-75 ${
                         active
-                          ? "bg-white text-black"
-                          : "text-neutral-200 hover:text-white hover:bg-neutral-900/80"
+                          ? "bg-white text-black shadow-[0_1px_2px_rgba(0,0,0,0.25)]"
+                          : "text-neutral-200 hover:text-white hover:bg-neutral-800/80"
                       }`}
                     >
-                      <Icon className="w-5 h-5 shrink-0" />
+                      <Icon className="w-5 h-5 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105" />
                       <span>{item.label}</span>
                     </Link>
                   );
@@ -154,7 +157,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             <Link
               href="/profile"
               onClick={onClose}
-              className={`group flex-1 min-w-0 flex items-center gap-2.5 p-2 rounded-md border transition-colors duration-200 cursor-pointer ${
+              className={`group flex-1 min-w-0 flex items-center gap-2.5 p-2 rounded-md border select-none touch-manipulation transition-[color,background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] active:duration-75 cursor-pointer ${
                 profileActive
                   ? "border-neutral-600 bg-neutral-900/70"
                   : "border-neutral-800/60 bg-neutral-900/30 hover:bg-neutral-900/70 hover:border-neutral-600"
@@ -181,9 +184,9 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               onClick={handleLogout}
               title="Log out"
               aria-label="Log out"
-              className="w-10 flex items-center justify-center text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-md border border-neutral-800/60 bg-neutral-900/30 hover:border-red-500/30 transition-colors duration-200 shrink-0 cursor-pointer"
+              className="group w-10 flex items-center justify-center text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-md border border-neutral-800/60 bg-neutral-900/30 hover:border-red-500/30 active:scale-[0.93] active:duration-75 touch-manipulation transition-[color,background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 cursor-pointer"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
             </button>
           </div>
         </div>

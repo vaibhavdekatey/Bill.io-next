@@ -423,8 +423,8 @@ export default function ProjectDetail() {
 
       {/* Delete Modal */}
       {isDeleteModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl p-8 max-w-md w-full flex flex-col gap-6">
+        <div className="motion-backdrop-in fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-xl p-8 max-w-md w-full flex flex-col gap-6">
             <div className="flex flex-col gap-2">
               <h3 className="text-2xl font-light text-white">Delete Project</h3>
               <p className="text-neutral-400 text-sm">

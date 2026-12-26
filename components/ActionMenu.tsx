@@ -62,21 +62,26 @@ export function ActionMenu({ items, label = "More actions" }: ActionMenuProps) {
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((prev) => !prev)}
+        className={open ? "bg-neutral-900 border-neutral-600 text-white" : ""}
       >
-        <MoreHorizontal className="w-4 h-4" />
+        <MoreHorizontal
+          className={`w-4 h-4 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            open ? "rotate-90" : ""
+          }`}
+        />
       </Button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-52 bg-neutral-950 border border-neutral-800/60 rounded-xl p-1.5 z-40 shadow-lg flex flex-col gap-0.5"
+          className="motion-popover-in origin-top-right absolute right-0 mt-2 w-52 bg-neutral-950 border border-neutral-800/60 rounded-xl p-1.5 z-40 shadow-[0_12px_32px_rgba(0,0,0,0.65)] flex flex-col gap-0.5"
         >
           {items.map((item, idx) => {
             const toneClass =
               item.variant === "danger"
                 ? "text-red-400 hover:bg-red-500/15 hover:text-red-300"
                 : "text-neutral-300 hover:bg-neutral-900 hover:text-white";
-            const itemClass = `w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-light transition-colors text-left cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${toneClass}`;
+            const itemClass = `w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-light select-none touch-manipulation transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] active:duration-75 text-left cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${toneClass}`;
 
             return (
               <React.Fragment key={item.label}>

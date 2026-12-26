@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import api from "@/lib/axios";
 import Link from "next/link";
 import { Button } from "@/components/Button";
+import SearchTriggerButton from "@/components/SearchTriggerButton";
 import { TimelineSkeleton } from "@/components/Skeleton";
 import StatusPill from "@/components/StatusPill";
 
@@ -86,11 +87,14 @@ export default function TimelinePage() {
     <main className="w-full overflow-y-auto py-8 px-4 md:px-12">
       <div className="flex flex-col w-full max-w-5xl mx-auto gap-8">
         {/* Header */}
-        <div className="flex flex-col">
-          <h1 className="text-4xl font-light -tracking-[4%] text-white">Timeline &amp; Cash Flow</h1>
-          <p className="text-neutral-400 text-sm mt-1">
-            Chronological schedule of payment due dates, quotation expirations, and active project milestones
-          </p>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex flex-col">
+            <h1 className="text-4xl font-light -tracking-[4%] text-white">Timeline &amp; Cash Flow</h1>
+            <p className="text-neutral-400 text-sm mt-1">
+              Chronological schedule of payment due dates, quotation expirations, and active project milestones
+            </p>
+          </div>
+          <SearchTriggerButton />
         </div>
 
         {/* Stats Row */}
@@ -142,7 +146,7 @@ export default function TimelinePage() {
                   <Link
                     href={`/projects/${proj.id}`}
                     key={proj.id}
-                    className="p-6 rounded-md bg-neutral-950 border border-neutral-800/60 hover:border-neutral-700 transition-all flex flex-col justify-between gap-4 group"
+                    className="p-6 rounded-md bg-neutral-950 border border-neutral-800/60 hover:border-neutral-600 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] active:duration-75 touch-manipulation transition-[transform,border-color,background-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col justify-between gap-4 group"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-col">
@@ -179,7 +183,7 @@ export default function TimelinePage() {
                   <Link
                     href={act.link}
                     key={act.id}
-                    className="p-5 rounded-md bg-neutral-950 border border-neutral-800/60 hover:border-neutral-700 transition-all flex items-center justify-between gap-4 group"
+                    className="p-5 rounded-md bg-neutral-950 border border-neutral-800/60 hover:border-neutral-600 hover:bg-neutral-900/40 active:scale-[0.992] active:duration-75 touch-manipulation transition-[transform,border-color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center justify-between gap-4 group"
                   >
                     {/* Left: Date badge + Details */}
                     <div className="flex items-center gap-5">

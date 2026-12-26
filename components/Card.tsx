@@ -62,7 +62,7 @@ const Card = ({
     <Link
       href={href}
       aria-label={`${heading} — ${hrefTitle}`}
-      className={`group relative overflow-hidden flex flex-col justify-between rounded-md bg-neutral-950 border border-neutral-800/60 hover:border-white/50 min-h-[13.5rem] w-full p-6 transition-all duration-300 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${className}`}
+      className={`group relative overflow-hidden flex flex-col justify-between rounded-md bg-neutral-950 border border-neutral-800/60 hover:border-white/50 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(0,0,0,0.55)] active:translate-y-0 active:scale-[0.99] active:duration-75 select-none touch-manipulation min-h-[13.5rem] w-full p-6 transition-[transform,border-color,box-shadow,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${className}`}
     >
       {/* Subtle atmospheric top-right glow */}
       <div
@@ -86,7 +86,7 @@ const Card = ({
           </p>
         )}
 
-        <ArrowUpRight className="w-4 h-4 text-neutral-600 group-hover:text-white transition-colors shrink-0" />
+        <ArrowUpRight className="w-4 h-4 text-neutral-600 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[color,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] shrink-0" />
       </div>
 
       {/* Middle: Heading + description matching quick access typography */}

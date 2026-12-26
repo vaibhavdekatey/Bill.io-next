@@ -6,6 +6,7 @@ import api from "@/lib/axios";
 import Card from "@/components/Card";
 import { Button } from "@/components/Button";
 import PillLink from "@/components/PillLink";
+import SearchTriggerButton from "@/components/SearchTriggerButton";
 import StatusPill from "@/components/StatusPill";
 import { formatCurrency } from "@/lib/utils/calculations";
 import InvoiceLogo from "@/assets/icons/invoice.svg";
@@ -13,6 +14,7 @@ import PersonLogo from "@/assets/icons/person.svg";
 import FolderLogo from "@/assets/icons/folder.svg";
 import {
   AlertCircle,
+  ArrowRight,
   ArrowUpRight,
   CheckCircle2,
   Clock,
@@ -239,7 +241,8 @@ const Dashboard = () => {
                   : `${stats.organization.name} · Your studio at a glance`}
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <SearchTriggerButton />
               <PillLink
                 href="/timeline"
                 hrefTitle="Timeline"
@@ -359,12 +362,12 @@ const Dashboard = () => {
               return (
                 <Link
                   href={quick.href}
-                  className="flex flex-col justify-between w-full h-48 p-6 border border-neutral-800/60 hover:border-white/60 bg-neutral-950 hover:bg-neutral-50 hover:text-black group rounded-md transition-all duration-300 ease-in-out cursor-pointer"
+                  className="flex flex-col justify-between w-full h-48 p-6 border border-neutral-800/60 hover:border-white/60 bg-neutral-950 hover:bg-neutral-50 hover:text-black hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(0,0,0,0.5)] active:translate-y-0 active:scale-[0.985] active:duration-75 select-none touch-manipulation group rounded-md transition-[transform,color,background-color,border-color,box-shadow] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer"
                   key={quick.heading}
                 >
                   <div className="flex items-start justify-between">
-                    <Icon className="w-12 h-12" />
-                    <ArrowUpRight className="w-4 h-4 text-neutral-600 group-hover:text-black transition-colors" />
+                    <Icon className="w-12 h-12 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105" />
+                    <ArrowUpRight className="w-4 h-4 text-neutral-600 group-hover:text-black group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[color,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]" />
                   </div>
                   <div>
                     <span className="font-light text-2xl -tracking-[4%]">
@@ -507,9 +510,10 @@ const Dashboard = () => {
                 </div>
                 <Link
                   href="/invoices"
-                  className="text-xs text-neutral-400 hover:text-white transition-colors"
+                  className="group inline-flex items-center gap-1 text-xs text-neutral-400 hover:text-white transition-colors"
                 >
-                  View all →
+                  View all
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
                 </Link>
               </div>
 
@@ -533,9 +537,10 @@ const Dashboard = () => {
                   No invoices created yet.{" "}
                   <Link
                     href="/invoices/new"
-                    className="text-white hover:underline ml-1"
+                    className="inline-flex items-center gap-1 text-white hover:underline ml-1"
                   >
-                    Create your first invoice →
+                    Create your first invoice
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               ) : (
@@ -548,7 +553,7 @@ const Dashboard = () => {
                       <Link
                         key={inv.id}
                         href={`/invoices/${inv.id}`}
-                        className="py-3.5 px-2 -mx-2 rounded-md hover:bg-neutral-900/70 transition-colors flex items-center justify-between gap-4 group"
+                        className="py-3.5 px-2 -mx-2 rounded-md hover:bg-neutral-900/70 active:scale-[0.992] active:duration-75 touch-manipulation transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center justify-between gap-4 group"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2.5 flex-wrap">
@@ -587,9 +592,10 @@ const Dashboard = () => {
                   </h2>
                   <Link
                     href="/timeline"
-                    className="text-xs text-neutral-400 hover:text-white transition-colors"
+                    className="group inline-flex items-center gap-1 text-xs text-neutral-400 hover:text-white transition-colors"
                   >
-                    Timeline →
+                    Timeline
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
                   </Link>
                 </div>
 
@@ -606,7 +612,7 @@ const Dashboard = () => {
                   <div className="flex items-center gap-3 p-4 rounded-md bg-emerald-500/50 text-emerald-100 text-sm font-medium">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>
-                      All clear — no overdue invoices or expiring quotes.
+                      All clear - no overdue invoices or expiring quotes.
                     </span>
                   </div>
                 ) : (
@@ -617,7 +623,7 @@ const Dashboard = () => {
                         <Link
                           key={item.id}
                           href={item.href}
-                          className="p-3.5 rounded-md border border-neutral-800/60 hover:border-neutral-600 bg-neutral-900/40 hover:bg-neutral-900 transition-all flex items-center justify-between gap-3"
+                          className="p-3.5 rounded-md border border-neutral-800/60 hover:border-neutral-600 bg-neutral-900/40 hover:bg-neutral-900 active:scale-[0.99] active:duration-75 touch-manipulation transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center justify-between gap-3"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             {isOverdue ? (
@@ -656,9 +662,10 @@ const Dashboard = () => {
                   </h2>
                   <Link
                     href="/clients"
-                    className="text-xs text-neutral-400 hover:text-white transition-colors"
+                    className="group inline-flex items-center gap-1 text-xs text-neutral-400 hover:text-white transition-colors"
                   >
-                    View all →
+                    View all
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
                   </Link>
                 </div>
 
@@ -676,9 +683,10 @@ const Dashboard = () => {
                     No clients yet.
                     <Link
                       href="/clients"
-                      className="ml-2 text-white hover:underline"
+                      className="inline-flex items-center gap-1 ml-2 text-white hover:underline"
                     >
-                      Add your first client →
+                      Add your first client
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
                 ) : (
@@ -687,7 +695,7 @@ const Dashboard = () => {
                       <Link
                         href={`/clients/${client.id}`}
                         key={client.id}
-                        className="group p-3 border border-neutral-800/60 hover:border-neutral-600 bg-neutral-900/30 hover:bg-neutral-900/70 rounded-md transition-all flex items-center gap-3.5"
+                        className="group p-3 border border-neutral-800/60 hover:border-neutral-600 bg-neutral-900/30 hover:bg-neutral-900/70 active:scale-[0.99] active:duration-75 touch-manipulation rounded-md transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center gap-3.5"
                       >
                         <div className="w-9 h-9 rounded-full bg-neutral-900 border border-neutral-800/60 group-hover:bg-white group-hover:text-black group-hover:border-white text-neutral-300 flex items-center justify-center text-xs font-normal tracking-wider shrink-0 transition-all duration-300">
                           {getInitials(client.name)}

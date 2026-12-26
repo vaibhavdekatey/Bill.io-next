@@ -1,13 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-;
 import PillLink from "@/components/PillLink";
+import SearchTriggerButton from "@/components/SearchTriggerButton";
 import { Button } from "@/components/Button";
 import StatusPill from "@/components/StatusPill";
+import { StatusSelect, type StatusSelectOption } from "@/components/StatusSelect";
 import { useEffect, useState } from "react";
 import api from "@/lib/axios";
 import type { ProjectSummary } from "@/types";
+
+const QUOTATION_STATUS_OPTIONS: StatusSelectOption[] = [
+  { value: "DRAFT", label: "Draft" },
+  { value: "SENT", label: "Sent" },
+  { value: "ACCEPTED", label: "Accepted" },
+  { value: "REJECTED", label: "Rejected" },
+];
 
 type QuotationStatus = "DRAFT" | "SENT" | "ACCEPTED" | "REJECTED";
 
@@ -147,12 +155,15 @@ const Quotations = () => {
               month
             </p>*/}
             </div>
-            <PillLink
-              href="/quotations/new"
-              hrefTitle="New Quotation"
-              arrow={false}
-              plus={true}
-            />
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <SearchTriggerButton />
+              <PillLink
+                href="/quotations/new"
+                hrefTitle="New Quotation"
+                arrow={false}
+                plus={true}
+              />
+            </div>
           </div>
           {/* Filters + Search */}
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full">
@@ -164,7 +175,7 @@ const Quotations = () => {
                     setActiveFilter(filter);
                     setPage(1);
                   }}
-                  className={`px-3.5 py-1.5 rounded-full text-sm transition-all duration-200 cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-full text-sm select-none touch-manipulation transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.95] active:duration-75 cursor-pointer ${
                     activeFilter === filter
                       ? "bg-white text-black font-medium"
                       : "text-neutral-400 hover:text-white"
@@ -309,18 +320,14 @@ const Quotations = () => {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex items-center justify-end gap-2">
-                            <select
+                            <StatusSelect
                               value={quotation.status}
-                              onChange={(e) =>
-                                handleStatusChange(quotation.id, e.target.value)
+                              options={QUOTATION_STATUS_OPTIONS}
+                              ariaLabel={`Change status for ${quotation.number}`}
+                              onChange={(nextStatus) =>
+                                handleStatusChange(quotation.id, nextStatus)
                               }
-                              className="h-8 bg-neutral-900 border border-neutral-800/60 text-neutral-300 text-xs text-center rounded-full px-3 hover:border-neutral-600 transition-colors cursor-pointer focus:outline-none appearance-none"
-                            >
-                              <option value="DRAFT">Draft</option>
-                              <option value="SENT">Sent</option>
-                              <option value="ACCEPTED">Accepted</option>
-                              <option value="REJECTED">Rejected</option>
-                            </select>
+                            />
 
                             <Button
                               variant="secondary"
@@ -410,8 +417,8 @@ const Quotations = () => {
 
             {/* Delete Modal */}
             {isDeleteModalOpen && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-                <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-sm p-6 md:p-8 flex flex-col items-center text-center gap-6 shadow-2xl">
+              <div className="motion-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+                <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-sm p-6 md:p-8 flex flex-col items-center text-center gap-6 shadow-2xl">
                   <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
                     <svg
                       className="w-6 h-6"

@@ -33,6 +33,7 @@ const PillLink = ({
           width="0.95em"
           height="0.95em"
           viewBox="0 0 24 24"
+          className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-90"
         >
           <path d="M0 0h24v24H0z" fill="none" />
           <path
@@ -48,6 +49,7 @@ const PillLink = ({
           width="1.2em"
           height="1.2em"
           viewBox="0 0 24 24"
+          className="transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5"
         >
           <path d="M0 0h24v24H0z" fill="none" />
           <path

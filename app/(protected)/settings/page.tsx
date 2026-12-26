@@ -5,6 +5,7 @@ import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import { FormSkeleton } from "@/components/Skeleton";
 import { Button } from "@/components/Button";
+import SearchTriggerButton from "@/components/SearchTriggerButton";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { BankDetailsData } from "@/types";
 
@@ -170,16 +171,18 @@ export default function SettingsPage() {
             </p>
           </div>
 
-          {isManager && (
-            <Button
-              variant="primary"
-              onClick={handleSave}
-              disabled={saving}
-              className="self-start sm:self-auto"
-            >
-              {saving ? "Saving Changes..." : "Save Settings"}
-            </Button>
-          )}
+          <div className="flex items-center gap-2.5 sm:gap-3 self-start sm:self-auto">
+            <SearchTriggerButton />
+            {isManager && (
+              <Button
+                variant="primary"
+                onClick={handleSave}
+                disabled={saving}
+              >
+                {saving ? "Saving Changes..." : "Save Settings"}
+              </Button>
+            )}
+          </div>
         </div>
 
         {!isManager && (

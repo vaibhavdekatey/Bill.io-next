@@ -12,15 +12,15 @@ export type ButtonSize = "md" | "sm" | "icon" | "icon-sm";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-white text-neutral-950 border-white hover:bg-neutral-200 hover:border-neutral-200 disabled:bg-neutral-800 disabled:border-neutral-800/60 disabled:text-neutral-500",
+    "bg-white text-neutral-950 border-white shadow-[0_1px_0_0_rgba(255,255,255,0.22)_inset,0_1px_2px_rgba(0,0,0,0.4)] hover:bg-neutral-200 hover:border-neutral-200 hover:shadow-[0_4px_14px_rgba(255,255,255,0.12)] active:shadow-none disabled:bg-neutral-800 disabled:border-neutral-800/60 disabled:text-neutral-500 disabled:shadow-none",
   secondary:
-    "bg-neutral-950 text-neutral-200 border-neutral-800/60 hover:bg-neutral-900 hover:text-white hover:border-neutral-600 disabled:opacity-50",
+    "bg-neutral-950 text-neutral-200 border-neutral-800/60 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] hover:bg-neutral-900 hover:text-white hover:border-neutral-600 hover:shadow-[0_3px_12px_rgba(0,0,0,0.45)] active:shadow-none disabled:opacity-50 disabled:shadow-none",
   ghost:
-    "bg-transparent text-neutral-400 border-transparent hover:text-white hover:bg-neutral-900/60 disabled:opacity-50",
+    "bg-transparent text-neutral-400 border-transparent hover:text-white hover:bg-neutral-900/70 disabled:opacity-50",
   danger:
-    "bg-neutral-950 text-red-400 border-red-500/30 hover:bg-red-500/10 hover:border-red-500/50 hover:text-red-300 disabled:opacity-50",
+    "bg-neutral-950 text-red-400 border-red-500/30 hover:bg-red-500/10 hover:border-red-500/50 hover:text-red-300 hover:shadow-[0_3px_12px_rgba(239,68,68,0.14)] active:shadow-none disabled:opacity-50 disabled:shadow-none",
   dangerSolid:
-    "bg-red-600 text-white border-red-600 hover:bg-red-700 hover:border-red-700 disabled:opacity-50",
+    "bg-red-600 text-white border-red-600 shadow-[0_1px_0_0_rgba(255,255,255,0.14)_inset] hover:bg-red-500 hover:border-red-500 hover:shadow-[0_4px_14px_rgba(220,38,38,0.28)] active:shadow-none disabled:opacity-50 disabled:shadow-none",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -39,7 +39,7 @@ export function buttonClasses({
   size?: ButtonSize;
   className?: string;
 } = {}): string {
-  return `inline-flex items-center justify-center rounded-full border font-light whitespace-nowrap transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim();
+  return `group inline-flex items-center justify-center rounded-full border font-light whitespace-nowrap select-none touch-manipulation transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] active:duration-75 disabled:active:scale-100 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim();
 }
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {

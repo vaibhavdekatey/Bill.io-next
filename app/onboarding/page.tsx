@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import api from "@/lib/axios";
 import LoadingScreen from "@/components/LoadingScreen";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getErrorMessage } from "@/lib/utils/errors";
 
 type AccountType = "freelancer" | "agency";
@@ -255,9 +256,10 @@ const Onboarding = () => {
 
               <button
                 type="submit"
-                className="bg-white text-black font-medium rounded-xl py-3 w-full hover:bg-white/90 transition-colors duration-300 cursor-pointer"
+                className="bg-white text-black font-medium rounded-xl py-3 w-full hover:bg-white/90 transition-colors duration-300 cursor-pointer flex items-center justify-center gap-2"
               >
-                Continue →
+                Continue
+                <ArrowRight className="w-4 h-4" />
               </button>
             </form>
           )}
@@ -272,9 +274,10 @@ const Onboarding = () => {
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="text-white/40 hover:text-white text-sm mb-4 flex items-center gap-x-1 transition-colors duration-200 cursor-pointer"
+                  className="text-white/40 hover:text-white text-sm mb-4 flex items-center gap-x-1.5 transition-colors duration-200 cursor-pointer"
                 >
-                  ← Back
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back
                 </button>
                 <h1 className="text-3xl font-light">Contact details</h1>
                 <p className="text-white/50 text-sm mt-2">
@@ -371,7 +374,10 @@ const Onboarding = () => {
                       Saving...
                     </span>
                   ) : (
-                    "Finish setup →"
+                    <span className="flex items-center justify-center gap-2">
+                      Finish setup
+                      <ArrowRight className="w-4 h-4" />
+                    </span>
                   )}
                 </button>
               </div>
@@ -421,9 +427,10 @@ const Onboarding = () => {
 
               <button
                 onClick={handleFinish}
-                className="w-full bg-white text-black font-medium rounded-xl py-3 cursor-pointer hover:bg-white/90 transition-colors duration-300 mt-2"
+                className="w-full bg-white text-black font-medium rounded-xl py-3 cursor-pointer hover:bg-white/90 transition-colors duration-300 mt-2 flex items-center justify-center gap-2"
               >
-                Go to Dashboard →
+                Go to Dashboard
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           )}

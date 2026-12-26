@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-;
 import { Button } from "@/components/Button";
+import SearchTriggerButton from "@/components/SearchTriggerButton";
 import api from "@/lib/axios";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { AddressInput } from "@/types";
@@ -205,9 +205,12 @@ export default function Clients() {
                 Clients
               </h1>
             </div>
-            <Button variant="primary" onClick={openAddModal}>
-              Add client
-            </Button>
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <SearchTriggerButton />
+              <Button variant="primary" onClick={openAddModal}>
+                Add client
+              </Button>
+            </div>
           </div>
 
           {/* Clients Table */}
@@ -325,8 +328,8 @@ export default function Clients() {
 
           {/* Modal Overlay */}
           {isModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-              <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-lg p-6 md:p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-250 max-h-[90vh] overflow-y-auto">
+            <div className="motion-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+              <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-lg p-6 md:p-8 flex flex-col gap-6 shadow-2xl max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between">
                   <h3 className="text-2xl font-light text-white">
                     {editingClient ? "Edit Client" : "New Client"}
@@ -532,8 +535,8 @@ export default function Clients() {
 
           {/* Delete Confirmation Modal */}
           {isDeleteModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-              <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-sm p-6 md:p-8 flex flex-col items-center text-center gap-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="motion-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+              <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-sm p-6 md:p-8 flex flex-col items-center text-center gap-6 shadow-2xl">
                 {/* Warning Icon */}
                 <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
                   <svg

@@ -890,8 +890,8 @@ export default function ClientDetailPage() {
 
       {/* Edit Client Modal */}
       {isEditOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl p-6 md:p-8 max-w-md w-full flex flex-col gap-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="motion-backdrop-in fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-xl p-6 md:p-8 max-w-md w-full flex flex-col gap-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-medium text-white">Edit Client</h3>
               <button
@@ -1095,8 +1095,8 @@ export default function ClientDetailPage() {
 
       {/* Delete Confirmation Modal */}
       {isDeleteOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl p-6 max-w-sm w-full flex flex-col gap-4 shadow-2xl">
+        <div className="motion-backdrop-in fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-xl p-6 max-w-sm w-full flex flex-col gap-4 shadow-2xl">
             <h3 className="text-lg font-medium text-white">Delete Client?</h3>
             <p className="text-sm text-neutral-400 leading-relaxed">
               Are you sure you want to delete{" "}

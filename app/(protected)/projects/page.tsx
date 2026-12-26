@@ -6,6 +6,7 @@ import api from "@/lib/axios";
 import { TableSkeleton } from "@/components/Skeleton";
 import StatusPill from "@/components/StatusPill";
 import { ButtonLink } from "@/components/Button";
+import SearchTriggerButton from "@/components/SearchTriggerButton";
 import { getErrorMessage } from "@/lib/utils/errors";
 
 type Project = {
@@ -73,6 +74,7 @@ const Projects = () => {
               Manage ongoing work and convert quotations into active projects
             </p>
           </div>
+          <SearchTriggerButton />
         </div>
 
         {/* Error State */}

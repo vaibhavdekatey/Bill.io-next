@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import api from "@/lib/axios";
 import { Button } from "@/components/Button";
+import SearchTriggerButton from "@/components/SearchTriggerButton";
 import { TableSkeleton } from "@/components/Skeleton";
 import { getErrorMessage } from "@/lib/utils/errors";
 
@@ -181,15 +182,18 @@ export default function TeamPage() {
             </p>
           </div>
 
-          {isManager && (
-            <Button
-              variant="secondary"
-              onClick={() => setIsInviteModalOpen(true)}
-            >
-              <span>+</span>
-              <span>Invite Teammate</span>
-            </Button>
-          )}
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <SearchTriggerButton />
+            {isManager && (
+              <Button
+                variant="secondary"
+                onClick={() => setIsInviteModalOpen(true)}
+              >
+                <span>+</span>
+                <span>Invite Teammate</span>
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Active Members Card */}
@@ -397,8 +401,8 @@ export default function TeamPage() {
 
       {/* ── Modal: Invite Teammate ── */}
       {isInviteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-md p-6 md:p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div className="motion-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-md p-6 md:p-8 flex flex-col gap-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-2xl font-light text-white">Invite Teammate</h3>
               <button
@@ -484,8 +488,8 @@ export default function TeamPage() {
 
       {/* ── Modal: Edit Member Role / Title ── */}
       {editingMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-md p-6 md:p-8 flex flex-col gap-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div className="motion-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-md p-6 md:p-8 flex flex-col gap-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-2xl font-light text-white">Edit Member</h3>
               <button
@@ -555,8 +559,8 @@ export default function TeamPage() {
 
       {/* ── Modal: Confirm Remove / Revoke ── */}
       {targetToRemove && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-sm p-6 flex flex-col gap-4 shadow-2xl">
+        <div className="motion-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-sm p-6 flex flex-col gap-4 shadow-2xl">
             <h3 className="text-2xl font-light text-white">
               {targetToRemove.isInvite ? "Revoke Invitation?" : "Remove Member?"}
             </h3>

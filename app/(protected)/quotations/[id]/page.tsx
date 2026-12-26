@@ -686,8 +686,8 @@ export default function Quotation() {
 
         {/* Delete Modal */}
         {isDeleteModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-            <div className="bg-neutral-950 border border-neutral-800/60 rounded-xl w-full max-w-sm p-8 flex flex-col items-center text-center gap-6">
+          <div className="motion-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+            <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-xl w-full max-w-sm p-8 flex flex-col items-center text-center gap-6">
               <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
                 <svg
                   className="w-6 h-6"

@@ -184,3 +184,39 @@ export interface QuotationDetail {
   terms?: string | null;
   QuotationItem: DocumentLineItem[];
 }
+
+export type SearchCategory =
+  | "invoice"
+  | "quotation"
+  | "client"
+  | "project"
+  | "team"
+  | "page";
+
+export type SearchFilterTab = "all" | SearchCategory;
+
+export interface SearchFieldGroups {
+  primary: string[];
+  secondary: string[];
+  meta: string[];
+  lineItems?: string[];
+  notes?: string[];
+}
+
+export interface SearchIndexItem {
+  id: string;
+  category: SearchCategory;
+  title: string;
+  subtitle: string;
+  href: string;
+  status?: string;
+  amountLabel?: string;
+  date?: string;
+  badge?: string;
+  searchFields: SearchFieldGroups;
+}
+
+export interface SearchApiResponse {
+  items: SearchIndexItem[];
+  generatedAt: string;
+}

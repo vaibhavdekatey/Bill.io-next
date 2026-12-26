@@ -114,6 +114,9 @@
 }
 @theme {
   --font-lexend: "Lexend", sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -125,5 +128,95 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+@keyframes motion-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes motion-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.982);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes motion-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes motion-popover-up-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes motion-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.motion-backdrop-in {
+  animation: motion-backdrop-in 170ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+.motion-modal-in {
+  animation: motion-modal-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.motion-popover-in {
+  animation: motion-popover-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.motion-popover-up-in {
+  animation: motion-popover-up-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.motion-page-in {
+  animation: motion-page-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-backdrop-in,
+  .motion-modal-in,
+  .motion-popover-in,
+  .motion-popover-up-in,
+  .motion-page-in {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -38,6 +38,7 @@ const PillButton = ({
           width="1.2em"
           height="1.2em"
           viewBox="0 0 24 24"
+          className="transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5"
         >
           <path d="M0 0h24v24H0z" fill="none" />
           <path

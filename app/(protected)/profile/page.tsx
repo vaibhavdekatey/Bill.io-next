@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
   Camera,
   Check,
   Copy,
@@ -17,6 +18,7 @@ import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import { getErrorMessage } from "@/lib/utils/errors";
 import PillLink from "@/components/PillLink";
+import SearchTriggerButton from "@/components/SearchTriggerButton";
 import { Button } from "@/components/Button";
 import type { AddressData, AddressInput, OrganizationData } from "@/types";
 
@@ -387,7 +389,8 @@ export default function ProfilePage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <SearchTriggerButton />
             <PillLink
               href="/settings"
               hrefTitle="Settings"
@@ -746,9 +749,10 @@ export default function ProfilePage() {
                 </span>
                 <Link
                   href="/settings"
-                  className="text-neutral-200 hover:text-white transition-colors"
+                  className="group inline-flex items-center gap-1 text-neutral-200 hover:text-white transition-colors"
                 >
-                  Open Billing Settings →
+                  Open Billing Settings
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
                 </Link>
               </div>
             </div>
@@ -767,8 +771,8 @@ export default function ProfilePage() {
 
       {/* Edit Profile Modal */}
       {profileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-md p-6 md:p-8 flex flex-col gap-6 shadow-2xl">
+        <div className="motion-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-md p-6 md:p-8 flex flex-col gap-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-2xl font-light text-white">Edit Profile</h3>
               <button
@@ -841,8 +845,8 @@ export default function ProfilePage() {
 
       {/* Edit Organization Modal */}
       {orgOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-lg p-6 md:p-8 flex flex-col gap-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="motion-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="motion-modal-in bg-neutral-950 border border-neutral-800/60 rounded-md w-full max-w-lg p-6 md:p-8 flex flex-col gap-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h3 className="text-2xl font-light text-white">
                 Edit Organization
